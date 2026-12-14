@@ -34,18 +34,32 @@ th{color:var(--mut);font-weight:500}
 .stat{display:flex;gap:10px;flex-wrap:wrap}.stat div{flex:1;min-width:110px;text-align:center;padding:10px;border-radius:10px}
 .stat b{display:block;font-size:24px}
 .login{max-width:400px;margin:40px auto}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--bd);padding:18px 12px;position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.brand{font-weight:700;font-size:18px;padding:4px 10px 14px}
+nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0}
+nav button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:9px;color:var(--tx);font:inherit;cursor:pointer;display:flex;gap:10px;align-items:center}
+nav button:hover{background:var(--acbg)}
+nav button.on{background:var(--ac);color:#fff}
+#acct{margin-top:auto;padding:10px;word-break:break-all}
+main{max-width:none;margin:0;padding:24px 28px;min-width:0}
+.pg{font-size:22px;font-weight:700;margin:0 0 16px}
+.card{border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+tr:hover td{background:var(--acbg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;cursor:pointer;transition:.15s}
+.tile:hover{border-color:var(--ac);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.tile.t-bad{background:var(--badbg);color:var(--bad)}.tile.t-warn{background:var(--warnbg);color:var(--warn)}
+.tile b.n{font-size:28px;display:block;line-height:1.3}
+.bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ac)}
+.av{width:32px;height:32px;border-radius:50%;background:var(--acbg);color:var(--ac);display:inline-flex;align-items:center;justify-content:center;font-weight:700;vertical-align:middle}
+@media (max-width:760px){.app{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--bd);padding:10px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}main{padding:14px}#acct{margin-top:6px}}
 </style>
 </head>
 <body>
-<main>
-<div class="row" style="justify-content:space-between"><h1>證照整理</h1><div id="acct" class="mut"></div></div>
-<div id="login"></div>
-<div id="sync"></div>
-<nav id="nav"></nav>
-<div id="v"></div>
-</main>
+<div class="app"><aside><div class="brand">📋 證照整理</div><nav id="nav"></nav><div id="acct" class="mut"></div></aside><main><div id="login"></div><div id="sync"></div><div id="v"></div></main></div>
 <script>
-var KEY='certdata_v1',D={rows:[],alias:{},days:30},tab='search',q='',sel=null,pend=null;
+var KEY='certdata_v1',D={rows:[],alias:{},days:30},tab='home',q='',sel=null,pend=null;
 function load(){try{var s=localStorage.getItem(KEY);if(s)D=JSON.parse(s)}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}if(cloud&&cloud.ready&&user)cloudSave()}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -76,7 +90,7 @@ function vPeople(){
     if(p.dept!==last){last=p.dept;h+='<div style="margin:14px 0 2px"><b>'+esc(p.dept)+'</b></div>'}
     var e=0,s=0,ms=0;p.rows.forEach(function(r){var d=days(r);if(d!==null&&d<0)e++;else if(d!==null&&d<=D.days)s++;if(missing(r).length)ms++});
     var st=D.left[p.k]?'<span class="tag">離職</span>':(e||s||ms)?(e?'<span class="tag t-bad">過期 '+e+'</span> ':'')+(s?'<span class="tag t-warn">快到期 '+s+'</span> ':'')+(ms?'<span class="tag t-warn">資料不齊 '+ms+'</span>':''):'<span class="tag t-ok">正常</span>';
-    h+='<div class="card" style="margin:6px 0"><div class="row" style="justify-content:space-between"><div style="cursor:pointer" onclick="tg('+i+')">'+(popen[p.k]?'▾ ':'▸ ')+'<b>'+esc(p.name)+'</b> <span class="mut">'+esc(p.emp)+'・'+p.rows.length+' 張</span> '+st+'</div><label class="mut"><input type="checkbox" '+(D.left[p.k]?'checked':'')+' onchange="lv('+i+',this.checked)"> 離職</label></div>';
+    h+='<div class="card" style="margin:6px 0"><div class="row" style="justify-content:space-between"><div style="cursor:pointer" onclick="tg('+i+')">'+(popen[p.k]?'▾ ':'▸ ')+'<span class="av">'+esc(p.name.slice(0,1))+'</span> <b>'+esc(p.name)+'</b> <span class="mut">'+esc(p.emp)+'・'+p.rows.length+' 張</span> '+st+'</div><label class="mut"><input type="checkbox" '+(D.left[p.k]?'checked':'')+' onchange="lv('+i+',this.checked)"> 離職</label></div>';
     if(popen[p.k])h+='<div class="scroll"><table><tr><th>證照</th><th>到期日</th><th>狀態</th><th>紙本位置</th><th></th></tr>'+p.rows.map(function(r){return '<tr><td>'+esc(std(r))+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.loc||'-')+'</td><td><button class="btn" onclick="editRow('+D.rows.indexOf(r)+')">編輯</button></td></tr>'}).join('')+'</table></div>';
     h+='</div>'});
   return h}
@@ -124,38 +138,68 @@ function badge(r){if(isLeft(r))return '<span class="tag">離職</span>';if(r.cx)
   if(d<0)return '<span class="tag t-bad">已過期 '+(-d)+' 天</span>';
   if(d<=D.days)return '<span class="tag t-warn">'+d+' 天後到期</span>';
   return '<span class="tag t-ok">有效</span>'}
-function nav(){var t=[['search','查詢'],['people','人員名單'],['alert','提醒與缺漏'],['edit','新增證照'],['train','回訓紀錄'],['alias','名稱歸併'],['imp','匯入／匯出']];
-  document.getElementById('nav').innerHTML=t.map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')}
+var TT={home:'總覽',search:'證照查詢',people:'人員名單',alert:'提醒與缺漏',edit:'新增／編輯證照',train:'回訓紀錄',alias:'名稱歸併',imp:'匯入與匯出'},snames=[],hc=[],hd=[];
+function nav(){var ac=0;D.rows.forEach(function(r){var d=days(r);if(d!==null&&d<=D.days)ac++});
+  var t=[['home','🏠','總覽'],['search','🔎','證照查詢'],['people','👥','人員名單'],['alert','🔔','提醒與缺漏',ac],['edit','➕','新增證照'],['train','🎓','回訓紀錄'],['alias','🔗','名稱歸併'],['imp','📥','匯入／匯出']];
+  document.getElementById('nav').innerHTML=t.map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span><span style="flex:1">'+x[2]+'</span>'+(x[3]?'<span class="tag t-bad">'+x[3]+'</span>':'')+'</button>'}).join('')}
+function jump(k,d){aopen.soon=aopen.ex=aopen.miss=false;aopen[k]=true;if(d)aopen.soon=aopen.ex=aopen.miss=true;aq='';adp=d||'';amt='';tab='alert';render()}
+function openCert(i){sel=hc[i];q=sel;tab='search';render()}
+function pickI(i){sel=snames[i];q=sel;render()}
+function vHome(){
+  if(!D.rows.length)return '<div class="card"><p>歡迎使用！還沒有資料，請先匯入 104 匯出的 Excel。</p><button class="btn p" onclick="go(\'imp\')">前往匯入</button></div>';
+  var rows=D.rows.filter(function(r){return !isLeft(r)}),E=0,S=0,M=0,dep={},cert={},soon=[],ppl={};
+  rows.forEach(function(r){var d=days(r),dn=r.dept||'未分部門',o=dep[dn]||(dep[dn]={n:0,e:0,s:0}),c=cert[std(r)]||(cert[std(r)]={n:0,e:0,s:0});ppl[pkey(r)]=1;o.n++;c.n++;
+    if(d!==null&&d<0){E++;o.e++;c.e++}else if(d!==null&&d<=D.days){S++;o.s++;c.s++;soon.push(r)}
+    if(missing(r).length&&!(r.sn&&r.sn>today()))M++});
+  var tile=function(lb,n,cls,fn){return '<div class="tile '+cls+'" onclick="'+fn+'"><span>'+lb+'</span><b class="n">'+n+'</b></div>'};
+  var h='<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+tile('在職人數',Object.keys(ppl).length,'',"go('people')")+tile('證照總數',rows.length,'',"go('search')")+tile('已過期',E,'t-bad',"jump('ex')")+tile('快到期（'+D.days+' 天內）',S,'t-warn',"jump('soon')")+tile('資料不齊',M,'t-warn',"jump('miss')")+'</div>';
+  hd=Object.keys(dep).sort(function(a,b){return dep[b].e+dep[b].s-dep[a].e-dep[a].s});
+  h+='<div class="card" style="margin-top:14px"><b>各部門狀況</b> <span class="mut">點部門查看明細</span>'+hd.map(function(d,i){var o=dep[d];return '<div style="cursor:pointer;margin:12px 0" onclick="jump(\'ex\',hd['+i+'])"><div class="row" style="justify-content:space-between"><span>'+esc(d)+'</span><span class="mut">'+o.n+' 張'+(o.e?'・<span style="color:var(--bad)">過期 '+o.e+'</span>':'')+(o.s?'・<span style="color:var(--warn)">快到期 '+o.s+'</span>':'')+'</span></div><div class="bar"><i style="width:'+Math.round((o.n-o.e-o.s)/o.n*100)+'%"></i></div></div>'}).join('')+'</div>';
+  soon.sort(function(a,b){return due(a).localeCompare(due(b))});
+  hc=Object.keys(cert).sort(function(a,b){return cert[b].n-cert[a].n}).slice(0,8);
+  h+='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card" style="margin:0"><b>最近要到期</b>'+(soon.length?'<table style="min-width:0">'+soon.slice(0,8).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(std(r))+'</td><td>'+esc(due(r))+'</td></tr>'}).join('')+'</table>':'<div class="mut" style="margin-top:8px">目前沒有</div>')+'<div style="margin-top:8px"><button class="btn" onclick="jump(\'soon\')">查看全部</button></div></div>'
+   +'<div class="card" style="margin:0"><b>熱門證照</b>'+hc.map(function(c,i){return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);cursor:pointer" onclick="openCert('+i+')"><span>'+esc(c)+'</span><span class="mut">'+cert[c].n+' 人</span></div>'}).join('')+'</div></div>';
+  return h}
 function go(t){tab=t;if(t==='edit')ei=-1;render()}
-function render(){nav();var f={search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];document.getElementById('v').innerHTML=banner()+f()}
+function render(){nav();var f={home:vHome,search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];document.getElementById('v').innerHTML='<div class="pg">'+TT[tab]+'</div>'+(tab==='home'?'':banner())+f()}
 
 function vSearch(){
   if(!D.rows.length)return '<div class="card">還沒有資料，請先到「匯入／匯出」匯入 Excel。</div>';
-  var certs={};D.rows.forEach(function(r){if(!isLeft(r))certs[std(r)]=(certs[std(r)]||0)+1});
-  var names=Object.keys(certs).sort();
+  var info={};D.rows.forEach(function(r){if(isLeft(r))return;var c=std(r),o=info[c]||(info[c]={n:0,e:0,s:0}),d=days(r);o.n++;if(d!==null&&d<0)o.e++;else if(d!==null&&d<=D.days)o.s++});
   var kw=q.trim().toLowerCase();
   var hit=D.rows.filter(function(r){if(isLeft(r))return false;return sel?std(r)===sel:(kw&&(std(r)+r.cert+r.name+(r.emp||'')+(r.dept||'')).toLowerCase().indexOf(kw)>=0)});
-  var h='<input class="big" id="q" placeholder="輸入證照名稱或人名，例如：堆高機" value="'+esc(q)+'" oninput="q=this.value;sel=null;keep()">';
-  h+='<div style="margin:10px 0">'+names.filter(function(n){return !kw||n.toLowerCase().indexOf(kw)>=0}).slice(0,40).map(function(n){return '<button class="chip" onclick="pick(\''+esc(n).replace(/\'/g,"\\'")+'\')">'+esc(n)+' ('+certs[n]+')</button>'}).join('')+'</div>';
-  if(sel||kw){lastHit=hit;
-    h+='<div class="card"><div class="mut">'+(sel?'證照：<b>'+esc(sel)+'</b>，':'')+'共 '+hit.length+' 筆　<button class="btn" onclick="exp(lastHit,\'查詢結果.xlsx\')">匯出這份名單</button></div><div class="scroll"><table><tr><th>員編</th><th>姓名</th><th>部門</th><th>證照</th><th>發照單位</th><th>到期日</th><th>狀態</th><th>證號</th><th>文件</th><th>紙本位置</th><th></th></tr>'+
-    hit.sort(function(a,b){return (due(a)||'9').localeCompare(due(b)||'9')}).map(function(r){return '<tr><td>'+esc(r.emp||'')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.dept||'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(r.org||'-')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.form||'-')+'</td><td><input style="width:130px" placeholder="紙本在哪" value="'+esc(r.loc||'')+'" onchange="ed('+D.rows.indexOf(r)+',\'loc\',this.value)"></td><td><button class="btn" onclick="editRow('+D.rows.indexOf(r)+')">編輯</button></td></tr>'}).join('')+'</table></div></div>';
-  }
-  return h;
-}
+  var h='<input class="big" id="q" placeholder="輸入證照名稱、人名、員編或部門" value="'+esc(q)+'" oninput="q=this.value;sel=null;keep()">';
+  if(!sel&&!kw){
+    snames=Object.keys(info).sort(function(a,b){return info[b].n-info[a].n});
+    return h+'<div class="mut" style="margin:12px 0">共 '+snames.length+' 種證照，點選查看持有人</div><div class="grid">'+snames.map(function(n,i){var o=info[n];return '<div class="tile" onclick="pickI('+i+')"><b>'+esc(n)+'</b><div class="mut" style="margin:6px 0">'+o.n+' 人持有</div>'+(o.e?'<span class="tag t-bad">過期 '+o.e+'</span> ':'')+(o.s?'<span class="tag t-warn">快到期 '+o.s+'</span>':'')+(!o.e&&!o.s?'<span class="tag t-ok">正常</span>':'')+'</div>'}).join('')+'</div>'}
+  lastHit=hit;
+  h+='<div class="row" style="margin:12px 0">'+(sel?'<button class="btn" onclick="sel=null;q=\'\';render()">← 全部證照</button>':'')+'<span class="mut">'+(sel?'證照：<b>'+esc(sel)+'</b>，':'')+'共 '+hit.length+' 筆</span><button class="btn" onclick="exp(lastHit,\'查詢結果.xlsx\')">匯出這份名單</button></div>';
+  return h+'<div class="card scroll"><table><tr><th>員編</th><th>姓名</th><th>部門</th><th>證照</th><th>發照單位</th><th>到期日</th><th>狀態</th><th>證號</th><th>文件</th><th>紙本位置</th><th></th></tr>'+hit.sort(function(a,b){return (due(a)||'9').localeCompare(due(b)||'9')}).map(function(r){var i=D.rows.indexOf(r);return '<tr><td>'+esc(r.emp||'')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.dept||'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(r.org||'-')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.form||'-')+'</td><td><input style="width:130px" placeholder="紙本在哪" value="'+esc(r.loc||'')+'" onchange="ed('+i+',\'loc\',this.value)"></td><td><button class="btn" onclick="editRow('+i+')">編輯</button></td></tr>'}).join('')+'</table></div>'}
 function keep(){var p=document.getElementById('q').selectionStart;render();var e=document.getElementById('q');e.focus();e.setSelectionRange(p,p)}
 function pick(n){sel=n;q=n;render()}
 
+var aq='',adp='',amt='',aopen={soon:true,ex:false,miss:false};
+function aqin(el){aq=el.value;if(aq)aopen.soon=aopen.ex=aopen.miss=true;var p=el.selectionStart;render();var e=document.getElementById('aqin');e.focus();e.setSelectionRange(p,p)}
+function aall(v){aopen.soon=aopen.ex=aopen.miss=v;render()}
 function vAlert(){
-  var ex=[],soon=[],miss=[],sz=0;
-  D.rows.forEach(function(r){var d=days(r);if(d!==null&&d<0)ex.push(r);else if(d!==null&&d<=D.days)soon.push(r);if(missing(r).length){if(r.sn&&r.sn>today())sz++;else miss.push(r)}});
-  function tb(a,fn){return a.length?'<div class="scroll"><table>'+a.map(fn).join('')+'</table></div>':'<div class="mut">沒有</div>'}
-  var h='<div class="row"><span>提前提醒天數</span><select onchange="D.days=+this.value;save();render()">'+[30,45,60,90].map(function(n){return '<option '+(n===D.days?'selected':'')+'>'+n+'</option>'}).join('')+'</select></div>';
-  h+='<div class="stat" style="margin:10px 0"><div class="t-bad">已過期<b>'+ex.length+'</b></div><div class="t-warn">快到期<b>'+soon.length+'</b></div><div class="t-warn">資料不齊<b>'+miss.length+'</b></div></div>';
-  var row=function(r){return '<tr><td>'+esc(r.name)+(r.emp?' <span class="mut">'+esc(r.emp)+'</span>':'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td><button class="btn" onclick="toTrain('+D.rows.indexOf(r)+')">補回訓</button> <button class="btn" onclick="editRow('+D.rows.indexOf(r)+')">改日期</button></td></tr>'};
-  h+='<div class="card"><b>準備囉（'+D.days+' 天內到期）</b>'+tb(soon.sort(function(a,b){return due(a).localeCompare(due(b))}),row)+'</div>';
-  h+='<div class="card"><b>已過期</b>'+tb(ex,row)+'</div>';
-  h+='<div class="card"><b>資料不齊／待補件</b><span class="mut"> 直接在欄位補資料，補齊就會消失；也可按「一週後再提醒」暫時隱藏'+(sz?'（目前延後中 '+sz+' 筆）':'')+'</span>'+tb(miss,missRow)+'</div>';
+  var ex=[],soon=[],miss=[],sz=0,kw=aq.trim().toLowerCase(),T={e:0,s:0,m:0};
+  var ok=function(r){return (!adp||(r.dept||'未分部門')===adp)&&(!kw||(r.name+(r.emp||'')+(r.dept||'')+std(r)+r.cert+(r.org||'')).toLowerCase().indexOf(kw)>=0)};
+  var depts=Array.from(new Set(D.rows.map(function(r){return r.dept||'未分部門'}))).sort();
+  D.rows.forEach(function(r){var d=days(r),ms=missing(r),mi=ms.length&&!(r.sn&&r.sn>today());
+    if(d!==null&&d<0)T.e++;else if(d!==null&&d<=D.days)T.s++;if(mi)T.m++;
+    if(!ok(r))return;
+    if(d!==null&&d<0)ex.push(r);else if(d!==null&&d<=D.days)soon.push(r);
+    if(ms.length){if(r.sn&&r.sn>today())sz++;else if(!amt||ms.indexOf(amt)>=0)miss.push(r)}});
+  function tb(a,fn){return a.length?'<div class="scroll"><table>'+a.map(fn).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">沒有</div>'}
+  var h='<div class="row"><input id="aqin" placeholder="搜尋姓名、員編、部門、證照" value="'+esc(aq)+'" oninput="aqin(this)" style="min-width:220px"><select onchange="adp=this.value;render()"><option value="">全部部門</option>'+depts.map(function(d){return '<option '+(d===adp?'selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select><button class="btn" onclick="aall(true)">全部展開</button><button class="btn" onclick="aall(false)">全部收合</button></div>';
+  h+='<div class="row" style="margin-top:8px"><span class="mut">提前提醒天數</span><select onchange="D.days=+this.value;save();render()">'+[30,45,60,90].map(function(n){return '<option '+(n===D.days?'selected':'')+'>'+n+'</option>'}).join('')+'</select></div>';
+  h+='<div class="stat" style="margin:10px 0"><div class="t-bad">已過期<b>'+T.e+'</b></div><div class="t-warn">快到期<b>'+T.s+'</b></div><div class="t-warn">資料不齊<b>'+T.m+'</b></div></div>';
+  var row=function(r){return '<tr><td>'+esc(r.name)+(r.emp?' <span class="mut">'+esc(r.emp)+'</span>':'')+'</td><td>'+esc(std(r))+(r.org?' <span class="mut">'+esc(r.org)+'</span>':'')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td><button class="btn" onclick="toTrain('+D.rows.indexOf(r)+')">補回訓</button> <button class="btn" onclick="editRow('+D.rows.indexOf(r)+')">改日期</button></td></tr>'};
+  var sec=function(k,title,n,body){return '<details class="card" '+(aopen[k]?'open':'')+' ontoggle="aopen.'+k+'=this.open"><summary style="cursor:pointer"><b>'+title+'（'+n+'）</b></summary>'+body+'</details>'};
+  h+=sec('soon','準備囉：'+D.days+' 天內到期',soon.length,tb(soon.sort(function(a,b){return due(a).localeCompare(due(b))}),row));
+  h+=sec('ex','已過期',ex.length,tb(ex,row));
+  var types=['缺到期日','缺證號','缺文件','回訓時數不足','缺結訓證明','應回訓未回訓'];
+  h+=sec('miss','資料不齊／待補件',miss.length,'<div class="row" style="margin:8px 0"><span class="mut">只看</span><select onchange="amt=this.value;render()"><option value="">全部類型</option>'+types.map(function(t){return '<option '+(t===amt?'selected':'')+'>'+t+'</option>'}).join('')+'</select><span class="mut">直接在欄位補資料，補齊就會消失；也可按「一週後再提醒」暫時隱藏'+(sz?'（目前延後中 '+sz+' 筆）':'')+'</span></div>'+tb(miss,missRow));
   return h;
 }
 
@@ -278,9 +322,8 @@ function acct(){document.getElementById('acct').innerHTML=user?'<span id="sy"></
 function syncBar(t){document.getElementById('sync').innerHTML=t?'<div class="card" style="background:var(--warnbg);color:var(--warn)">'+t+' <button class="btn" onclick="reloadLatest()">載入最新版</button></div>':''}
 function loginUI(msg){
   document.getElementById('nav').innerHTML='';document.getElementById('v').innerHTML='';
-  document.getElementById('login').innerHTML='<div class="card login"><b>請登入</b><p class="mut">此系統含人員資料，僅限授權人員使用。</p><button class="btn p" onclick="gLogin()">使用 Google 登入</button><div class="mut" style="margin:12px 0">或使用帳號密碼</div><div class="row"><input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="密碼"><button class="btn" onclick="eLogin()">登入</button></div><div style="color:var(--bad);margin-top:8px">'+esc(msg||'')+'</div></div>'}
+  document.getElementById('login').innerHTML='<div class="card login" style="text-align:center;padding:30px 20px"><div style="font-size:36px">📋</div><div class="pg" style="margin:8px 0">證照整理</div><p class="mut">此系統含人員資料，僅限授權人員使用。<br>請使用 Google 帳號登入。</p><button class="btn p" style="padding:12px 22px;font-size:16px" onclick="gLogin()">使用 Google 登入</button><div style="color:var(--bad);margin-top:12px">'+esc(msg||'')+'</div></div>'}
 function gLogin(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){loginUI('登入失敗：'+e.message)})}
-function eLogin(){auth.signInWithEmailAndPassword(document.getElementById('le').value.trim(),document.getElementById('lp').value).catch(function(){loginUI('登入失敗，請確認帳號與密碼')})}
 function logout(){auth.signOut().then(function(){try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_bak')}catch(e){}location.reload()})}
 function cloudSave(){clearTimeout(cloud.timer);setSync('同步中…');cloud.timer=setTimeout(pushCloud,800)}
 function pushCloud(){

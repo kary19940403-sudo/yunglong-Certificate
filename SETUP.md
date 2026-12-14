@@ -8,10 +8,8 @@
 3. 把 `apiKey`、`authDomain`、`projectId`、`appId` 貼進 `index.html` 裡的 `var FB={...}`。
    - 這組設定不是密碼，公開在網頁上是正常的；真正的保護靠第四步的規則。
 
-## 二、開啟登入方式
-Authentication → 登入方式 → 啟用「Google」，需要帳號密碼登入的話也啟用「電子郵件/密碼」。
-- 電子郵件/密碼的帳號，請到 Authentication → 使用者 → 新增使用者，由你自己建立。
-- 若你的帳號設定有「允許自行註冊」的選項，請關閉。
+## 二、開啟 Google 登入
+Authentication → 登入方式 → 啟用「Google」（本系統只使用 Google 登入）。
 
 Authentication → 設定 → 已授權網域，加入 `你的帳號.github.io`。
 
