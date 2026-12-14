@@ -54,6 +54,13 @@ tr:hover td{background:var(--acbg)}
 .bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ac)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--acbg);color:var(--ac);display:inline-flex;align-items:center;justify-content:center;font-weight:700;vertical-align:middle}
 @media (max-width:760px){.app{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--bd);padding:10px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}main{padding:14px}#acct{margin-top:6px}}
+.sec{margin-top:30px}.sec h3{font-size:15px;margin:0 0 6px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 6px;border-bottom:1px solid var(--bd);cursor:pointer}.li:hover{background:var(--acbg)}
+.tile.big{padding:22px 22px}.tile.big b.n{font-size:40px;margin-top:6px}
+.tile.sq{aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+.sqt{font-weight:600;font-size:15px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.tile.t-bad .bar i{background:var(--bad)}.tile.t-warn .bar i{background:var(--warn)}
 </style>
 </head>
 <body>
@@ -145,24 +152,27 @@ function nav(){var ac=0;D.rows.forEach(function(r){var d=days(r);if(d!==null&&d<
 function jump(k,d){aopen.soon=aopen.ex=aopen.miss=false;aopen[k]=true;if(d)aopen.soon=aopen.ex=aopen.miss=true;aq='';adp=d||'';amt='';tab='alert';render()}
 function openCert(i){sel=hc[i];q=sel;tab='search';render()}
 function pickI(i){sel=snames[i];q=sel;render()}
+var hall=false;
 function vHome(){
   if(!D.rows.length)return '<div class="card"><p>歡迎使用！還沒有資料，請先匯入 104 匯出的 Excel。</p><button class="btn p" onclick="go(\'imp\')">前往匯入</button></div>';
-  var rows=D.rows.filter(function(r){return !isLeft(r)}),E=0,S=0,M=0,dep={},cert={},soon=[],ppl={};
-  rows.forEach(function(r){var d=days(r),dn=r.dept||'未分部門',o=dep[dn]||(dep[dn]={n:0,e:0,s:0}),c=cert[std(r)]||(cert[std(r)]={n:0,e:0,s:0});ppl[pkey(r)]=1;o.n++;c.n++;
-    if(d!==null&&d<0){E++;o.e++;c.e++}else if(d!==null&&d<=D.days){S++;o.s++;c.s++;soon.push(r)}
+  var rows=D.rows.filter(function(r){return !isLeft(r)}),E=0,S=0,M=0,dep={},soon=[],ppl={};
+  rows.forEach(function(r){var d=days(r),dn=r.dept||'未分部門',o=dep[dn]||(dep[dn]={e:0,s:0,n:0,p:{}});ppl[pkey(r)]=1;o.n++;o.p[pkey(r)]=1;
+    if(d!==null&&d<0){E++;o.e++}else if(d!==null&&d<=D.days){S++;o.s++;soon.push(r)}
     if(missing(r).length&&!(r.sn&&r.sn>today()))M++});
-  var tile=function(lb,n,cls,fn){return '<div class="tile '+cls+'" onclick="'+fn+'"><span>'+lb+'</span><b class="n">'+n+'</b></div>'};
-  var h='<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+tile('在職人數',Object.keys(ppl).length,'',"go('people')")+tile('證照總數',rows.length,'',"go('search')")+tile('已過期',E,'t-bad',"jump('ex')")+tile('快到期（'+D.days+' 天內）',S,'t-warn',"jump('soon')")+tile('資料不齊',M,'t-warn',"jump('miss')")+'</div>';
-  hd=Object.keys(dep).sort(function(a,b){return dep[b].e+dep[b].s-dep[a].e-dep[a].s});
-  h+='<div class="card" style="margin-top:14px"><b>各部門狀況</b> <span class="mut">點部門查看明細</span>'+hd.map(function(d,i){var o=dep[d];return '<div style="cursor:pointer;margin:12px 0" onclick="jump(\'ex\',hd['+i+'])"><div class="row" style="justify-content:space-between"><span>'+esc(d)+'</span><span class="mut">'+o.n+' 張'+(o.e?'・<span style="color:var(--bad)">過期 '+o.e+'</span>':'')+(o.s?'・<span style="color:var(--warn)">快到期 '+o.s+'</span>':'')+'</span></div><div class="bar"><i style="width:'+Math.round((o.n-o.e-o.s)/o.n*100)+'%"></i></div></div>'}).join('')+'</div>';
+  var tile=function(lb,n,cls,fn){return '<div class="tile big '+cls+'" onclick="'+fn+'"><span>'+lb+'</span><b class="n">'+n+'</b></div>'};
+  var h='<p class="mut" style="margin:-6px 0 18px">在職 '+Object.keys(ppl).length+' 人・證照 '+rows.length+' 張。'+(E+S+M?'以下需要你留意：':'目前一切正常。')+'</p>';
+  h+='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">'+tile('已過期',E,E?'t-bad':'',"jump('ex')")+tile('快到期（'+D.days+' 天內）',S,S?'t-warn':'',"jump('soon')")+tile('資料不齊',M,M?'t-warn':'',"jump('miss')")+'</div>';
+  var tot=rows.length,pc=function(n){return tot?(n/tot*100).toFixed(1):0};
+  h+='<div style="margin:18px 0 4px"><div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bd)"><i style="width:'+pc(tot-E-S)+'%;background:var(--ac)"></i><i style="width:'+pc(S)+'%;background:#e0a100"></i><i style="width:'+pc(E)+'%;background:#d64545"></i></div><div class="mut" style="margin-top:6px;font-size:13px">有效 '+(tot-E-S)+'　快到期 '+S+'　已過期 '+E+'</div></div>';
   soon.sort(function(a,b){return due(a).localeCompare(due(b))});
-  hc=Object.keys(cert).sort(function(a,b){return cert[b].n-cert[a].n}).slice(0,8);
-  h+='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><div class="card" style="margin:0"><b>最近要到期</b>'+(soon.length?'<table style="min-width:0">'+soon.slice(0,8).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(std(r))+'</td><td>'+esc(due(r))+'</td></tr>'}).join('')+'</table>':'<div class="mut" style="margin-top:8px">目前沒有</div>')+'<div style="margin-top:8px"><button class="btn" onclick="jump(\'soon\')">查看全部</button></div></div>'
-   +'<div class="card" style="margin:0"><b>熱門證照</b>'+hc.map(function(c,i){return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);cursor:pointer" onclick="openCert('+i+')"><span>'+esc(c)+'</span><span class="mut">'+cert[c].n+' 人</span></div>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3>最近要到期</h3>'+(soon.length?soon.slice(0,5).map(function(r){return '<div class="li" onclick="jump(\'soon\')"><span>'+esc(r.name)+' <span class="mut">'+esc(std(r))+'</span></span><span class="mut">'+esc(due(r))+'</span></div>'}).join('')+(soon.length>5?'<div style="margin-top:12px"><button class="btn" onclick="jump(\'soon\')">查看全部 '+soon.length+' 筆</button></div>':''):'<div class="mut" style="padding:10px 0">目前沒有</div>')+'</div>';
+  var all=Object.keys(dep).sort(function(a,b){return dep[b].e+dep[b].s-dep[a].e-dep[a].s}),iss=all.filter(function(d){return dep[d].e+dep[d].s>0});
+  hd=hall?all:iss.slice(0,5);
+  h+='<div class="row" style="justify-content:space-between;margin:22px 0 10px"><h3 style="margin:0;font-size:16px">'+(hall?'各部門':'需要注意的部門')+'</h3>'+((hall||all.length>hd.length)?'<button class="btn" onclick="hall=!hall;render()">'+(hall?'只看需要注意的':'顯示全部 '+all.length+' 個部門')+'</button>':'')+'</div>';
+  h+=hd.length?'<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+hd.map(function(d,i){var o=dep[d],np=Object.keys(o.p).length,cls=o.e?'t-bad':(o.s?'t-warn':'');return '<div class="tile sq '+cls+'" onclick="jump(\'ex\',hd['+i+'])"><div class="sqt">'+esc(d)+'</div><div><b class="n">'+np+'</b><span style="font-size:13px;opacity:.8">人・'+o.n+' 張證照</span></div><div><div class="bar"><i style="width:'+Math.round((o.n-o.e-o.s)/o.n*100)+'%"></i></div><div style="margin-top:6px;font-size:12px">'+(o.e?'過期 '+o.e:'')+(o.e&&o.s?'・':'')+(o.s?'快到期 '+o.s:'')+(!o.e&&!o.s?'全部正常':'')+'</div></div></div>'}).join('')+'</div>':'<div class="card mut">各部門都正常</div>';
   return h}
 function go(t){tab=t;if(t==='edit')ei=-1;render()}
 function render(){nav();var f={home:vHome,search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];document.getElementById('v').innerHTML='<div class="pg">'+TT[tab]+'</div>'+(tab==='home'?'':banner())+f()}
-
 function vSearch(){
   if(!D.rows.length)return '<div class="card">還沒有資料，請先到「匯入／匯出」匯入 Excel。</div>';
   var info={};D.rows.forEach(function(r){if(isLeft(r))return;var c=std(r),o=info[c]||(info[c]={n:0,e:0,s:0}),d=days(r);o.n++;if(d!==null&&d<0)o.e++;else if(d!==null&&d<=D.days)o.s++});
