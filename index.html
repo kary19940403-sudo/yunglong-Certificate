@@ -147,7 +147,7 @@ function badge(r){if(isLeft(r))return '<span class="tag">離職</span>';if(r.cx)
   return '<span class="tag t-ok">有效</span>'}
 var TT={home:'總覽',search:'證照查詢',people:'人員名單',alert:'提醒與缺漏',edit:'新增／編輯證照',train:'回訓紀錄',alias:'名稱歸併',imp:'匯入與匯出'},snames=[],hc=[],hd=[];
 function nav(){var ac=0;D.rows.forEach(function(r){var d=days(r);if(d!==null&&d<=D.days)ac++});
-  var t=[['home','🏠','總覽'],['search','🔎','證照查詢'],['people','👥','人員名單'],['alert','🔔','提醒與缺漏',ac],['edit','➕','新增證照'],['train','🎓','回訓紀錄'],['alias','🔗','名稱歸併'],['imp','📥','匯入／匯出']];
+  var t=[['home','🏠','總覽'],['search','🔎','證照查詢'],['people','👥','人員名單'],['alert','🔔','提醒與缺漏',ac],['edit','➕','新增證照'],['train','🎓','回訓紀錄'],['alias','🔗','名稱歸併',chg().filter(function(x){return !(D.done&&D.done[x.raw])}).length],['imp','📥','匯入／匯出']];
   document.getElementById('nav').innerHTML=t.map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+'</span><span style="flex:1">'+x[2]+'</span>'+(x[3]?'<span class="tag t-bad">'+x[3]+'</span>':'')+'</button>'}).join('')}
 function jump(k,d){aopen.soon=aopen.ex=aopen.miss=false;aopen[k]=true;if(d)aopen.soon=aopen.ex=aopen.miss=true;aq='';adp=d||'';amt='';tab='alert';render()}
 function openCert(i){sel=hc[i];q=sel;tab='search';render()}
@@ -213,7 +213,18 @@ function vAlert(){
   return h;
 }
 
-function vAlias(){
+function chg(){var m={};D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert){var o=m[r.cert]||(m[r.cert]={raw:r.cert,std:s,n:0});o.n++}});return Object.keys(m).sort().map(function(k){return m[k]})}
+var clist=[];
+function cdone(i,c){var k=clist[i].raw;D.done=D.done||{};if(c)D.done[k]=1;else delete D.done[k];save();render()}
+function expChg(){var a=[];D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert&&!(D.done&&D.done[r.cert]))a.push({員編:r.emp,姓名:r.name,部門:r.dept,'104上目前的名稱':r.cert,建議改成:s,發照單位:r.org,證號:r.no,生效日:r.iss,到期日:r.exp})});
+  if(!a.length){alert('沒有待修改的項目');return}
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a),'待回104修改');XLSX.writeFile(wb,'待回104修改名單.xlsx')}
+function vTodo(){clist=chg();
+  if(!clist.length)return '<div class="card mut">目前沒有需要回 104 修改的名稱。把下方「標準名稱」改成和原始名稱不同的字，就會出現在這裡。</div>';
+  var left=clist.filter(function(x){return !(D.done&&D.done[x.raw])}).length;
+  return '<div class="card"><b>需要回 104 修改的名稱（待處理 '+left+' 項）</b><p class="mut">這裡只是幫你統一顯示，104 上的原始名稱沒有被改。要讓之後從 104 匯出的檔案也一致，請到 104 改成「建議改成」的名稱，改好就打勾。</p><div class="scroll"><table><tr><th>已改</th><th>104 目前的名稱</th><th>建議改成</th><th>筆數</th></tr>'+clist.map(function(x,i){var d=D.done&&D.done[x.raw];return '<tr><td><input type="checkbox" '+(d?'checked':'')+' onchange="cdone('+i+',this.checked)"></td><td'+(d?' style="opacity:.5;text-decoration:line-through"':'')+'>'+esc(x.raw)+'</td><td>'+esc(x.std)+'</td><td>'+x.n+'</td></tr>'}).join('')+'</table></div><div style="margin-top:8px"><button class="btn p" onclick="expChg()">匯出待修改名單 Excel</button></div></div>'}
+function vAlias(){return vTodo()+vAlias0()}
+function vAlias0(){
   var c={};D.rows.forEach(function(r){c[r.cert]=(c[r.cert]||0)+1});
   var raw=Object.keys(c).sort(),stds=Array.from(new Set(raw.map(function(n){return D.alias[n]||n})));
   if(!raw.length)return '<div class="card">尚無資料。</div>';
