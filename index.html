@@ -114,7 +114,8 @@ function rqin(el){rq=el.value;render()}
 var pre={},ei=-1;
 function toTrain(i){var r=D.rows[i];pre={name:r.name,cert:std(r)};tab='train';render()}
 function editRow(i){ei=i;tab='edit';render()}
-function saveE(){var g=function(k){return document.getElementById('e_'+k).value.trim()},o={emp:g('emp'),name:g('name'),dept:g('dept'),cert:g('cert'),org:g('org'),iss:g('iss'),exp:g('exp'),no:g('no'),form:g('form'),loc:g('loc'),cx:g('cx')};
+function fmv(){var a=[];['紙本','電子檔','104系統'].forEach(function(x,k){if(document.getElementById('e_f'+k).checked)a.push(x)});return a.join('＋')}
+function saveE(){var g=function(k){return document.getElementById('e_'+k).value.trim()},o={emp:g('emp'),name:g('name'),dept:g('dept'),cert:g('cert'),org:g('org'),iss:g('iss'),exp:g('exp'),no:g('no'),form:fmv(),loc:g('loc'),cx:g('cx')};
   if(!o.name||!o.cert){alert('姓名與證照名稱必填');return}
   if(ei<0)D.rows.push(o);else{var r=D.rows[ei];for(var k in o)r[k]=o[k]}
   save();tab='search';q=o.name;sel=null;render()}
@@ -129,7 +130,7 @@ function vEdit(){
   var op=function(a){return a.map(function(x){return '<option value="'+esc(x)+'">'}).join('')};
   return '<datalist id="en">'+op(nm)+'</datalist><datalist id="ec">'+op(cs)+'</datalist><div class="card"><b>'+(n?'新增證照':'編輯證照')+'</b><p class="mut">回訓後如果「換發新證」，直接改下面的生效日與有效期滿日；如果只是補時數、證沒有換，請到「回訓紀錄」新增，系統會自動延期。</p>'+
   f('emp','員編',r.emp)+f('name','姓名',r.name,'text','list="en"')+f('dept','部門',r.dept)+f('cert','證照名稱',r.cert,'text','list="ec"')+f('org','發照單位',r.org)+f('iss','生效日',r.iss,'date')+f('exp','有效期滿日',r.exp,'date')+f('no','證號',r.no)+
-  '<div class="row" style="margin:6px 0"><span style="width:110px">資料形式</span><select id="e_form">'+fo.map(function(x){return '<option '+(x===(r.form||'')?'selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div>'+
+  '<div class="row" style="margin:6px 0"><span style="width:110px">資料形式</span>'+['紙本','電子檔','104系統'].map(function(x,k){return '<label><input type="checkbox" id="e_f'+k+'" '+((r.form||'').indexOf(x)>=0?'checked':'')+'> '+x+'</label> '}).join('')+'</div>'+((r.form&&!/紙本|電子|104/.test(r.form))?'<div class="mut">目前的值是「'+esc(r.form)+'」，儲存時會改成上面勾選的內容。</div>':'')+
   f('loc','紙本存放位置',r.loc,'text','placeholder="例如 A櫃第2格"')+f('cx','註銷日期',r.cx,'date')+
   '<div class="row" style="margin-top:10px"><button class="btn p" onclick="saveE()">儲存</button><button class="btn" onclick="go(\'search\')">取消</button>'+(n?'':'<button class="btn" onclick="delE()">刪除這筆</button>')+'</div></div>'}
 function today(){var n=new Date();return iso(n.getFullYear(),n.getMonth()+1,n.getDate())}
@@ -189,18 +190,50 @@ function morph(a,b){
 }
 function setV(html){var t=document.createElement('div');t.innerHTML=html;morph(document.getElementById('v'),t)}
 function render(){nav();var f={home:vHome,search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];setV('<div class="pg">'+TT[tab]+'</div>'+(tab==='home'?'':banner())+f())}
+var ff='';
+function fmParts(r){var f=r.form||'';return{p:/紙本/.test(f),e:/電子/.test(f),o:/104/.test(f)}}
+function fmOk(r){if(!ff)return true;var m=fmParts(r);
+  if(ff==='p')return m.p&&!m.e&&!m.o;
+  if(ff==='o')return m.o&&!m.p&&!m.e;
+  if(ff==='po')return (m.p||m.o)&&!m.e;
+  if(ff==='none')return noFile(r);
+  return true}
 function vSearch(){
   if(!D.rows.length)return '<div class="card">還沒有資料，請先到「匯入／匯出」匯入 Excel。</div>';
   var info={};D.rows.forEach(function(r){if(isLeft(r))return;var c=std(r),o=info[c]||(info[c]={n:0,e:0,s:0}),d=days(r);o.n++;if(d!==null&&d<0)o.e++;else if(d!==null&&d<=D.days)o.s++});
   var kw=q.trim().toLowerCase();
-  var hit=D.rows.filter(function(r){if(isLeft(r))return false;return sel?std(r)===sel:(kw&&(std(r)+r.cert+r.name+(r.emp||'')+(r.dept||'')).toLowerCase().indexOf(kw)>=0)});
-  var h='<input class="big" id="q" placeholder="輸入證照名稱、人名、員編或部門" value="'+esc(q)+'" oninput="q=this.value;sel=null;keep()">';
-  if(!sel&&!kw){
+  var hit=D.rows.filter(function(r){if(isLeft(r)||!fmOk(r))return false;return sel?std(r)===sel:((kw||ff)&&(!kw||(std(r)+r.cert+r.name+(r.emp||'')+(r.dept||'')).toLowerCase().indexOf(kw)>=0))});
+  var h='<input class="big" id="q" placeholder="輸入證照名稱、人名、員編或部門" value="'+esc(q)+'" oninput="q=this.value;sel=null;keep()">'
+   +'<div class="row" style="margin:10px 0 0"><span class="mut">文件篩選</span><select onchange="ff=this.value;render()">'+[['','全部'],['p','只有紙本（缺電子檔）'],['o','只有104系統（缺電子檔）'],['po','沒有電子檔（紙本或104）'],['none','完全沒有文件']].map(function(x){return '<option value="'+x[0]+'" '+(ff===x[0]?'selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>';
+  if(!sel&&!kw&&!ff){
     snames=Object.keys(info).sort(function(a,b){return info[b].n-info[a].n});
     return h+'<div class="mut" style="margin:12px 0">共 '+snames.length+' 種證照，點選查看持有人</div><div class="grid">'+snames.map(function(n,i){var o=info[n];return '<div class="tile" onclick="pickI('+i+')"><b>'+esc(n)+'</b><div class="mut" style="margin:6px 0">'+o.n+' 人持有</div>'+(o.e?'<span class="tag t-bad">過期 '+o.e+'</span> ':'')+(o.s?'<span class="tag t-warn">快到期 '+o.s+'</span>':'')+(!o.e&&!o.s?'<span class="tag t-ok">正常</span>':'')+'</div>'}).join('')+'</div>'}
   lastHit=hit;
   h+='<div class="row" style="margin:12px 0">'+(sel?'<button class="btn" onclick="sel=null;q=\'\';render()">← 全部證照</button>':'')+'<span class="mut">'+(sel?'證照：<b>'+esc(sel)+'</b>，':'')+'共 '+hit.length+' 筆</span><button class="btn" onclick="exp(lastHit,\'查詢結果.xlsx\')">匯出這份名單</button></div>';
-  return h+'<div class="card scroll"><table><tr><th>員編</th><th>姓名</th><th>部門</th><th>證照</th><th>發照單位</th><th>到期日</th><th>狀態</th><th>證號</th><th>文件</th><th>紙本位置</th><th></th></tr>'+hit.sort(function(a,b){return (due(a)||'9').localeCompare(due(b)||'9')}).map(function(r){var i=D.rows.indexOf(r);return '<tr><td>'+esc(r.emp||'')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.dept||'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(r.org||'-')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.form||'-')+'</td><td><input style="width:130px" placeholder="紙本在哪" value="'+esc(r.loc||'')+'" onchange="ed('+i+',\'loc\',this.value)"></td><td><button class="btn" onclick="editRow('+i+')">編輯</button></td></tr>'}).join('')+'</table></div>'}
+  return h+'<div class="card scroll"><table><tr><th>員編</th><th>姓名</th><th>部門</th><th>證照</th><th>發照單位</th><th>到期日</th><th>狀態</th><th>證號</th><th>文件</th><th>紙本位置</th><th></th></tr>'+hit.sort(function(a,b){return (due(a)||'9').localeCompare(due(b)||'9')}).map(function(r){var i=D.rows.indexOf(r);return '<tr><td>'+esc(r.emp||'')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.dept||'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(r.org||'-')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.form||'-')+'</td><td><input style="width:130px" placeholder="紙本在哪" value="'+esc(r.loc||'')+'" onchange="ed('+i+',\'loc\',this.value)"></td><td><button class="btn" onclick="editRow('+i+')">編輯</button></td></tr>'}).join('')+'</table></div>'+qaddHtml(hit)}
+var qmsg='';
+function qaddHtml(hit){
+  var nm=Array.from(new Set(D.rows.map(function(x){return x.name}))).sort(),
+  org=hit.length?(hit[0].org||''):'',
+  f=function(id,ph,v,w,ex){return '<input id="qa_'+id+'" placeholder="'+ph+'" value="'+esc(v||'')+'" style="width:'+w+'px" '+(ex||'')+'>'};
+  return '<datalist id="qan">'+nm.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'+'<datalist id="qac">'+certList().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>'
+  +'<div class="card"><b>找不到的人？直接在這裡新增</b>'+(qmsg?' <span class="tag t-ok">'+esc(qmsg)+'</span>':'')
+  +'<div class="row" style="margin:10px 0">'+f('name','姓名＊','',110,'list="qan" onchange="qaFill(this.value)"')+f('emp','員編','',90)+f('dept','部門','',110)+f('cert','證照名稱＊',sel||'',230,'list="qac"')+f('org','發照單位',org,110)+f('no','證號','',120)+'<input id="qa_exp" type="date" title="有效期滿日">'+f('loc','紙本位置','',110)+'</div>'
+  +'<div class="row"><span class="mut">資料形式</span>'+['紙本','電子檔','104系統'].map(function(x,k){return '<label><input type="checkbox" id="qa_f'+k+'"> '+x+'</label>'}).join(' ')+'<button class="btn p" onclick="qadd()">新增這筆</button></div></div>'}
+function qaFill(n){var r=D.rows.filter(function(x){return x.name===n})[0];if(!r)return;
+  var e=document.getElementById('qa_emp'),d=document.getElementById('qa_dept');if(e&&!e.value)e.value=r.emp||'';if(d&&!d.value)d.value=r.dept||''}
+function qadd(){
+  var g=function(k){return document.getElementById('qa_'+k).value.trim()},fm=[];
+  ['紙本','電子檔','104系統'].forEach(function(x,k){if(document.getElementById('qa_f'+k).checked)fm.push(x)});
+  var o={emp:g('emp'),name:g('name'),dept:g('dept'),cert:g('cert'),org:g('org'),iss:'',exp:g('exp'),no:g('no'),form:fm.join('＋'),loc:g('loc'),cx:''};
+  if(!o.name||!o.cert){alert('姓名與證照名稱必填');return}
+  D.rows.push(o);save();
+  var c=document.getElementById('qa_cert').value;
+  qmsg='已新增：'+o.name;render();
+  ['name','emp','dept','no','exp','loc'].forEach(function(k){var e=document.getElementById('qa_'+k);if(e)e.value=''});
+  [0,1,2].forEach(function(k){var e=document.getElementById('qa_f'+k);if(e)e.checked=false});
+  var e=document.getElementById('qa_cert');if(e)e.value=c;
+  var n=document.getElementById('qa_name');if(n)n.focus()}
 function keep(){render()}
 function pick(n){sel=n;q=n;render()}
 
@@ -229,16 +262,17 @@ function vAlert(){
   return h;
 }
 
-function chg(){var m={};D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert){var o=m[r.cert]||(m[r.cert]={raw:r.cert,std:s,n:0});o.n++}});return Object.keys(m).sort().map(function(k){return m[k]})}
+function chg(){var m={};D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert&&!(D.dis&&D.dis[r.cert])){var o=m[r.cert]||(m[r.cert]={raw:r.cert,std:s,n:0});o.n++}});return Object.keys(m).sort().map(function(k){return m[k]})}
 var clist=[];
+function cdis(i){var k=clist[i].raw;D.dis=D.dis||{};D.dis[k]=1;save();render()}
 function cdone(i,c){var k=clist[i].raw;D.done=D.done||{};if(c)D.done[k]=1;else delete D.done[k];save();render()}
-function expChg(){var a=[];D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert&&!(D.done&&D.done[r.cert]))a.push({員編:r.emp,姓名:r.name,部門:r.dept,'104上目前的名稱':r.cert,建議改成:s,發照單位:r.org,證號:r.no,生效日:r.iss,到期日:r.exp})});
+function expChg(){var a=[];D.rows.forEach(function(r){var s=D.alias[r.cert];if(s&&s!==r.cert&&!(D.done&&D.done[r.cert])&&!(D.dis&&D.dis[r.cert]))a.push({員編:r.emp,姓名:r.name,部門:r.dept,'104上目前的名稱':r.cert,建議改成:s,發照單位:r.org,證號:r.no,生效日:r.iss,到期日:r.exp})});
   if(!a.length){alert('沒有待修改的項目');return}
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a),'待回104修改');XLSX.writeFile(wb,'待回104修改名單.xlsx')}
 function vTodo(){clist=chg();
   if(!clist.length)return '<div class="card mut">目前沒有需要回 104 修改的名稱。把下方「標準名稱」改成和原始名稱不同的字，就會出現在這裡。</div>';
   var left=clist.filter(function(x){return !(D.done&&D.done[x.raw])}).length;
-  return '<div class="card"><b>需要回 104 修改的名稱（待處理 '+left+' 項）</b><p class="mut">這裡只是幫你統一顯示，104 上的原始名稱沒有被改。要讓之後從 104 匯出的檔案也一致，請到 104 改成「建議改成」的名稱，改好就打勾。</p><div class="scroll"><table><tr><th>已改</th><th>104 目前的名稱</th><th>建議改成</th><th>筆數</th></tr>'+clist.map(function(x,i){var d=D.done&&D.done[x.raw];return '<tr><td><input type="checkbox" '+(d?'checked':'')+' onchange="cdone('+i+',this.checked)"></td><td'+(d?' style="opacity:.5;text-decoration:line-through"':'')+'>'+esc(x.raw)+'</td><td>'+esc(x.std)+'</td><td>'+x.n+'</td></tr>'}).join('')+'</table></div><div style="margin-top:8px"><button class="btn p" onclick="expChg()">匯出待修改名單 Excel</button></div></div>'}
+  return '<div class="card"><b>需要回 104 修改的名稱（待處理 '+left+' 項）</b><p class="mut">這裡只是幫你統一顯示，104 上的原始名稱沒有被改。要讓之後從 104 匯出的檔案也一致，請到 104 改成「建議改成」的名稱，改好就打勾。</p><div class="scroll"><table><tr><th>已改</th><th>104 目前的名稱</th><th>建議改成</th><th>筆數</th><th></th></tr>'+clist.map(function(x,i){var d=D.done&&D.done[x.raw];return '<tr><td><input type="checkbox" '+(d?'checked':'')+' onchange="cdone('+i+',this.checked)"></td><td'+(d?' style="opacity:.5;text-decoration:line-through"':'')+'>'+esc(x.raw)+'</td><td>'+esc(x.std)+'</td><td>'+x.n+'</td><td><button class="btn" onclick="cdis('+i+')">移除</button></td></tr>'}).join('')+'</table></div><div style="margin-top:8px"><button class="btn p" onclick="expChg()">匯出待修改名單 Excel</button></div></div>'}
 function vAlias(){return vTodo()+vAlias0()}
 var asq='',asall=false;
 function nk(n){return String(n).toLowerCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[\s\u3000\-_()（）【】\[\]·.,，、:：]/g,'')}
@@ -248,11 +282,13 @@ function vAlias0(){
   var raw=Object.keys(c).sort();
   if(!raw.length)return '<div class="card">尚無資料。</div>';
   var cnk={},cst={};raw.forEach(function(n){var k=nk(n),s=D.alias[n]||n;cnk[k]=(cnk[k]||0)+1;cst[s]=(cst[s]||0)+1});
-  var sus=function(n){var s=D.alias[n]||n;return cnk[nk(n)]>1||cst[s]>1||s!==n};
+  var gs={};raw.forEach(function(n){var k=nk(n);(gs[k]=gs[k]||{})[D.alias[n]||n]=1});
+  var hid=function(n){return D.alias[n]&&D.alias[n]!==n&&((D.done&&D.done[n])||(D.dis&&D.dis[n]))};
+  var sus=function(n){var s=D.alias[n]||n;if(hid(n))return false;if(D.alias[n]&&s!==n)return true;return cnk[nk(n)]>1&&Object.keys(gs[nk(n)]).length>1};
   var kw=asq.trim().toLowerCase(),nsus=raw.filter(sus).length;
   var list=raw.filter(function(n){return kw?(n+(D.alias[n]||'')).toLowerCase().indexOf(kw)>=0:(asall||sus(n))}).sort(function(a,b){var x=nk(D.alias[a]||a),y=nk(D.alias[b]||b);return x<y?-1:x>y?1:a.localeCompare(b)});
   var stds=Array.from(new Set(raw.map(function(n){return D.alias[n]||n})));
-  var h='<div class="card mut">同一張證照有不同寫法時，在右邊填同一個「標準名稱」，按 Enter 或點別處即可儲存，之後匯入會自動套用。預設只列出「疑似重複」（只差空格、大小寫、全半形、括號）和已歸併的名稱；系統沒挑出來的，可以用搜尋自己找出來改。</div>';
+  var h='<div class="card mut">同一張證照有不同寫法時，在右邊填同一個「標準名稱」，按 Enter 或點別處即可儲存，之後匯入會自動套用。預設只列出「疑似重複」（只差空格、大小寫、全半形、括號）和已歸併的名稱；已歸併的名稱在你於上方標示「已改」或「移除」後，就會從這裡隱藏；系統沒挑出來的，可以用搜尋自己找出來改。</div>';
   h+='<div class="row" style="margin:10px 0"><input id="asin" placeholder="搜尋證照名稱，例如：風險評估" value="'+esc(asq)+'" oninput="asin(this)" style="min-width:260px;flex:1"><label class="mut"><input type="checkbox" '+(asall?'checked':'')+' onchange="asall=this.checked;render()"> 顯示全部名稱</label></div>';
   h+='<div class="mut" style="margin-bottom:8px">共 '+raw.length+' 種名稱；疑似重複或已歸併 '+nsus+' 種。'+(!kw&&!asall?'其餘 '+(raw.length-nsus)+' 種沒有重複，已先隱藏，可用搜尋找到。':'')+'</div>';
   h+='<datalist id="sl">'+stds.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist>';
@@ -260,13 +296,13 @@ function vAlias0(){
   return h}
 function setAlias(el){
   var c={};D.rows.forEach(function(r){c[r.cert]=1});var n=Object.keys(c).sort()[+el.dataset.r],v=el.value.trim();
-  if(!v||v===n)delete D.alias[n];else D.alias[n]=v;save();render();
+  if(D.dis)delete D.dis[n];if(D.done)delete D.done[n];if(!v||v===n)delete D.alias[n];else D.alias[n]=v;save();render();
 }
 
 function missRow(r){var i=D.rows.indexOf(r),c='';
   if(!r.exp)c+='<input type="date" onchange="ed('+i+',\'exp\',this.value)"> ';
   if(!r.no)c+='<input placeholder="證號" style="width:110px" onchange="ed('+i+',\'no\',this.value)"> ';
-  if(noFile(r))c+='<select onchange="ed('+i+',\'form\',this.value)"><option value="">文件形式…</option><option>紙本</option><option>電子檔</option><option>紙本＋電子檔</option></select> ';
+  if(noFile(r))c+='<select onchange="ed('+i+',\'form\',this.value)"><option value="">文件形式…</option><option>紙本</option><option>電子檔</option><option>104系統</option><option>紙本＋電子檔</option><option>紙本＋104系統</option><option>電子檔＋104系統</option><option>紙本＋電子檔＋104系統</option></select> ';
   var o=missing(r).filter(function(m){return /回訓|結訓/.test(m)}).map(function(m){return '<span class="tag t-warn">'+m+'</span> '}).join('');
   return '<tr><td>'+esc(r.name)+(r.emp?' <span class="mut">'+esc(r.emp)+'</span>':'')+'</td><td>'+esc(std(r))+'</td><td>'+c+o+'</td><td><button class="btn" onclick="snz('+i+')">一週後再提醒</button></td></tr>'}
 function ed(i,k,v){D.rows[i][k]=v.trim();save();render()}
@@ -286,7 +322,7 @@ function vTrain(){
   var L=D.train.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.date.localeCompare(a.t.date)});
   h+='<div class="card"><b>3. 回訓紀錄（'+L.length+' 筆）</b><div class="scroll"><table><tr><th>日期</th><th>姓名</th><th>證照</th><th>時數</th><th>結訓證明</th><th></th></tr>'+L.map(function(x){var t=x.t;return '<tr><td>'+esc(t.date)+'</td><td>'+esc(t.name)+'</td><td>'+esc(t.cert)+'</td><td>'+t.hours+'</td><td>'+esc(t.proof)+'</td><td><button class="btn" onclick="delT('+x.i+')">刪除</button></td></tr>'}).join('')+'</table></div></div>';
   return h}
-var FIELDS=[['emp','員編',/員編|員工編號|工號/],['name','姓名',/姓名|名字|^name$/i],['dept','部門',/部門/],['cert','證照名稱',/證照名稱|證書名稱/],['no','證號',/證照號碼|證號|字號/],['issue','生效日',/生效日/],['org','發照單位',/發照單位|發證單位|核發單位|主辦單位/],['exp','到期日',/有效期滿|到期|expire/i],['cancel','註銷日期',/註銷/],['retr','是否回訓',/是否回訓/],['vp','有效期（例如 3年）',/^有效期$/],['form','資料形式（紙本／電子）',/^(?!.*(存放|位置|保管)).*(文件登入|紙本|電子|形式|附件)/],['loc','紙本存放位置',/存放|位置|保管/]];
+var FIELDS=[['emp','員編',/員編|員工編號|工號/],['name','姓名',/姓名|名字|^name$/i],['dept','部門',/部門/],['cert','證照名稱',/證照名稱|證書名稱/],['no','證號',/證照號碼|證號|字號/],['issue','生效日',/生效日/],['org','發照單位',/發照單位|發證單位|核發單位|主辦單位/],['exp','到期日',/有效期滿|到期|expire/i],['cancel','註銷日期',/註銷/],['retr','是否回訓',/是否回訓/],['vp','有效期（例如 3年）',/^有效期$/],['form','資料形式（紙本／電子／104）',/^(?!.*(存放|位置|保管)).*(文件登入|紙本|電子|形式|附件)/],['loc','紙本存放位置',/存放|位置|保管/]];
 function vImp(){
   var h=(pmsg?'<div class="card t-ok">'+esc(pmsg)+'</div>':'')+'<div class="card"><b>匯入 Excel／CSV</b><p class="mut">選擇檔案後，確認各欄位對應再匯入。建議先把姓名、身分證字號遮掉再測試。</p><input type="file" accept=".xlsx,.xls,.csv" onchange="readF(this.files[0])"></div>';
   if(pv)return pvHtml();if(pend){
