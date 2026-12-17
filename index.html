@@ -113,13 +113,15 @@ function setOn(el){var c=certList()[+el.dataset.c],u=D.rules[c]||{};u.on=el.chec
 function rqin(el){rq=el.value;render()}
 var pre={},ei=-1;
 function toTrain(i){var r=D.rows[i];pre={name:r.name,cert:std(r)};tab='train';render()}
-function editRow(i){ei=i;tab='edit';render()}
+var back=null;
+function editRow(i){back={tab:tab,q:q,sel:sel};ei=i;tab='edit';render()}
+function goBack(){if(back){tab=back.tab;q=back.q;sel=back.sel;back=null}else{tab='search'}render()}
 function fmv(){var a=[];['紙本','電子檔','104系統'].forEach(function(x,k){if(document.getElementById('e_f'+k).checked)a.push(x)});return a.join('＋')}
 function saveE(){var g=function(k){return document.getElementById('e_'+k).value.trim()},o={emp:g('emp'),name:g('name'),dept:g('dept'),cert:g('cert'),org:g('org'),iss:g('iss'),exp:g('exp'),no:g('no'),form:fmv(),loc:g('loc'),cx:g('cx')};
   if(!o.name||!o.cert){alert('姓名與證照名稱必填');return}
   if(ei<0)D.rows.push(o);else{var r=D.rows[ei];for(var k in o)r[k]=o[k]}
-  save();tab='search';q=o.name;sel=null;render()}
-function delE(){if(confirm('確定刪除這筆證照？')){D.rows.splice(ei,1);save();tab='search';render()}}
+  save();if(ei>=0&&back){goBack()}else{tab='search';q=o.name;sel=null;render()}}
+function delE(){if(confirm('確定刪除這筆證照？')){D.rows.splice(ei,1);save();goBack()}}
 function vEdit(){
   var r=ei>=0?D.rows[ei]:{},n=ei<0,
   f=function(id,lb,v,t,ex){return '<div class="row" style="margin:6px 0"><span style="width:110px">'+lb+'</span><input id="e_'+id+'" type="'+(t||'text')+'" value="'+esc(v||'')+'" '+(ex||'')+'></div>'},
@@ -132,7 +134,7 @@ function vEdit(){
   f('emp','員編',r.emp)+f('name','姓名',r.name,'text','list="en"')+f('dept','部門',r.dept)+f('cert','證照名稱',r.cert,'text','list="ec"')+f('org','發照單位',r.org)+f('iss','生效日',r.iss,'date')+f('exp','有效期滿日',r.exp,'date')+f('no','證號',r.no)+
   '<div class="row" style="margin:6px 0"><span style="width:110px">資料形式</span>'+['紙本','電子檔','104系統'].map(function(x,k){return '<label><input type="checkbox" id="e_f'+k+'" '+((r.form||'').indexOf(x)>=0?'checked':'')+'> '+x+'</label> '}).join('')+'</div>'+((r.form&&!/紙本|電子|104/.test(r.form))?'<div class="mut">目前的值是「'+esc(r.form)+'」，儲存時會改成上面勾選的內容。</div>':'')+
   f('loc','紙本存放位置',r.loc,'text','placeholder="例如 A櫃第2格"')+f('cx','註銷日期',r.cx,'date')+
-  '<div class="row" style="margin-top:10px"><button class="btn p" onclick="saveE()">儲存</button><button class="btn" onclick="go(\'search\')">取消</button>'+(n?'':'<button class="btn" onclick="delE()">刪除這筆</button>')+'</div></div>'}
+  '<div class="row" style="margin-top:10px"><button class="btn p" onclick="saveE()">儲存</button><button class="btn" onclick="goBack()">取消</button>'+(n?'':'<button class="btn" onclick="delE()">刪除這筆</button>')+'</div></div>'}
 function today(){var n=new Date();return iso(n.getFullYear(),n.getMonth()+1,n.getDate())}
 function noFile(r){var f=r.form||'';return !f||/無|沒/.test(f)}
 function missing(r){var m=[];if(r.cx||isLeft(r))return m;if(!r.exp)m.push('缺到期日');if(!r.no)m.push('缺證號');if(noFile(r))m.push('缺文件');
