@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>證照整理</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e3e1d9;--ac:#1d6b5a;--acbg:#e3f1ed;--warn:#8a5a00;--warnbg:#fff1cc;--bad:#a32020;--badbg:#fde4e4;--ok:#1d6b5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191a;--card:#212425;--tx:#ececea;--mut:#9aa0a6;--bd:#34383a;--ac:#5cc4ab;--acbg:#1f3a33;--warn:#f0c15a;--warnbg:#3b3017;--bad:#ff8a8a;--badbg:#401f1f;color-scheme:dark}}
@@ -224,14 +221,24 @@ function vTodo(){clist=chg();
   var left=clist.filter(function(x){return !(D.done&&D.done[x.raw])}).length;
   return '<div class="card"><b>需要回 104 修改的名稱（待處理 '+left+' 項）</b><p class="mut">這裡只是幫你統一顯示，104 上的原始名稱沒有被改。要讓之後從 104 匯出的檔案也一致，請到 104 改成「建議改成」的名稱，改好就打勾。</p><div class="scroll"><table><tr><th>已改</th><th>104 目前的名稱</th><th>建議改成</th><th>筆數</th></tr>'+clist.map(function(x,i){var d=D.done&&D.done[x.raw];return '<tr><td><input type="checkbox" '+(d?'checked':'')+' onchange="cdone('+i+',this.checked)"></td><td'+(d?' style="opacity:.5;text-decoration:line-through"':'')+'>'+esc(x.raw)+'</td><td>'+esc(x.std)+'</td><td>'+x.n+'</td></tr>'}).join('')+'</table></div><div style="margin-top:8px"><button class="btn p" onclick="expChg()">匯出待修改名單 Excel</button></div></div>'}
 function vAlias(){return vTodo()+vAlias0()}
+var asq='',asall=false;
+function nk(n){return String(n).toLowerCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[\s\u3000\-_()（）【】\[\]·.,，、:：]/g,'')}
+function asin(el){asq=el.value;var p=el.selectionStart;render();var e=document.getElementById('asin');e.focus();e.setSelectionRange(p,p)}
 function vAlias0(){
   var c={};D.rows.forEach(function(r){c[r.cert]=(c[r.cert]||0)+1});
-  var raw=Object.keys(c).sort(),stds=Array.from(new Set(raw.map(function(n){return D.alias[n]||n})));
+  var raw=Object.keys(c).sort();
   if(!raw.length)return '<div class="card">尚無資料。</div>';
-  return '<div class="card mut">同一張證照有不同寫法時，在右邊填同一個「標準名稱」，按 Enter 或點別處即可儲存，之後匯入會自動套用。</div>'+
-  '<datalist id="sl">'+stds.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist>'+
-  '<div class="card scroll"><table><tr><th>原始名稱</th><th>筆數</th><th>標準名稱</th></tr>'+raw.map(function(n,i){return '<tr><td>'+esc(n)+'</td><td>'+c[n]+'</td><td><input list="sl" data-r="'+i+'" value="'+esc(D.alias[n]||n)+'" onchange="setAlias(this)"></td></tr>'}).join('')+'</table></div>';
-}
+  var cnk={},cst={};raw.forEach(function(n){var k=nk(n),s=D.alias[n]||n;cnk[k]=(cnk[k]||0)+1;cst[s]=(cst[s]||0)+1});
+  var sus=function(n){var s=D.alias[n]||n;return cnk[nk(n)]>1||cst[s]>1||s!==n};
+  var kw=asq.trim().toLowerCase(),nsus=raw.filter(sus).length;
+  var list=raw.filter(function(n){return kw?(n+(D.alias[n]||'')).toLowerCase().indexOf(kw)>=0:(asall||sus(n))}).sort(function(a,b){var x=nk(D.alias[a]||a),y=nk(D.alias[b]||b);return x<y?-1:x>y?1:a.localeCompare(b)});
+  var stds=Array.from(new Set(raw.map(function(n){return D.alias[n]||n})));
+  var h='<div class="card mut">同一張證照有不同寫法時，在右邊填同一個「標準名稱」，按 Enter 或點別處即可儲存，之後匯入會自動套用。預設只列出「疑似重複」（只差空格、大小寫、全半形、括號）和已歸併的名稱；系統沒挑出來的，可以用搜尋自己找出來改。</div>';
+  h+='<div class="row" style="margin:10px 0"><input id="asin" placeholder="搜尋證照名稱，例如：風險評估" value="'+esc(asq)+'" oninput="asin(this)" style="min-width:260px;flex:1"><label class="mut"><input type="checkbox" '+(asall?'checked':'')+' onchange="asall=this.checked;render()"> 顯示全部名稱</label></div>';
+  h+='<div class="mut" style="margin-bottom:8px">共 '+raw.length+' 種名稱；疑似重複或已歸併 '+nsus+' 種。'+(!kw&&!asall?'其餘 '+(raw.length-nsus)+' 種沒有重複，已先隱藏，可用搜尋找到。':'')+'</div>';
+  h+='<datalist id="sl">'+stds.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist>';
+  h+=list.length?'<div class="card scroll"><table><tr><th>原始名稱</th><th>筆數</th><th>標準名稱</th></tr>'+list.map(function(n){var m=D.alias[n]&&D.alias[n]!==n;return '<tr><td>'+esc(n)+(m?' <span class="tag t-ok">已歸併</span>':(sus(n)?' <span class="tag t-warn">疑似重複</span>':''))+'</td><td>'+c[n]+'</td><td><input list="sl" style="width:100%;min-width:280px" data-r="'+raw.indexOf(n)+'" value="'+esc(D.alias[n]||n)+'" onchange="setAlias(this)"></td></tr>'}).join('')+'</table></div>':'<div class="card mut">'+(kw?'沒有符合的名稱':'目前沒有疑似重複的名稱')+'</div>';
+  return h}
 function setAlias(el){
   var c={};D.rows.forEach(function(r){c[r.cert]=1});var n=Object.keys(c).sort()[+el.dataset.r],v=el.value.trim();
   if(!v||v===n)delete D.alias[n];else D.alias[n]=v;save();render();
@@ -333,56 +340,50 @@ function rsf(f){if(!f)return;var r=new FileReader();r.onload=function(e){documen
 function rs2(){try{var o=JSON.parse(document.getElementById('bkt').value);if(!Array.isArray(o.rows))throw 0;D=o;D.alias=D.alias||{};D.train=D.train||[];D.rules=D.rules||{};D.left=D.left||{};D.days=D.days||30;save();render()}catch(e){alert('備份內容無法讀取')}}
 function clr(){if(confirm('確定清除所有資料與名稱歸併設定？')){D={rows:[],alias:{},days:30,train:[],rules:{},left:{}};save();render()}}
 
-/* ===== Firebase 設定：請把 Firebase 控制台給你的網頁應用程式設定貼在這裡 =====
-   留空＝單機模式（不用登入，資料只存在這台電腦的瀏覽器）。 */
-var FB={apiKey:'',authDomain:'',projectId:'',appId:''};
-var user=null,db=null,auth=null,DEV=Math.random().toString(36).slice(2),cloud={on:false,ready:false,ver:0,timer:null};
+/* ===== Google 試算表同步（Apps Script）：把部署後的網頁應用程式網址貼在這裡 =====
+   留空＝單機模式（資料只存在這台電腦的瀏覽器）。 */
+var GAS={url:'https://script.google.com/macros/s/AKfycbzIJl5judjxoP0Fag8n9wcmVj4Et57XgUpRmKci2fmlhLgaazwVq9kQ3UcjTHq3YlU/exec'};
+var user=null,DEV=Math.random().toString(36).slice(2),cloud={on:false,ready:false,ver:0,timer:null,poll:null};
 function fixD(){D.rows=D.rows||[];D.alias=D.alias||{};D.train=D.train||[];D.rules=D.rules||{};D.left=D.left||{};D.days=D.days||30}
 function setSync(t){var e=document.getElementById('sy');if(e)e.textContent=t}
-function acct(){document.getElementById('acct').innerHTML=user?'<span id="sy"></span> '+esc(user.email||'')+' <button class="btn" onclick="logout()">登出</button>':''}
+function acct(){document.getElementById('acct').innerHTML=cloud.on?'<span id="sy"></span> <button class="btn" onclick="reloadLatest()">重新讀取</button>':''}
 function syncBar(t){document.getElementById('sync').innerHTML=t?'<div class="card" style="background:var(--warnbg);color:var(--warn)">'+t+' <button class="btn" onclick="reloadLatest()">載入最新版</button></div>':''}
-function loginUI(msg){
-  document.getElementById('nav').innerHTML='';document.getElementById('v').innerHTML='';
-  document.getElementById('login').innerHTML='<div class="card login" style="text-align:center;padding:30px 20px"><div style="font-size:36px">📋</div><div class="pg" style="margin:8px 0">證照整理</div><p class="mut">此系統含人員資料，僅限授權人員使用。<br>請使用 Google 帳號登入。</p><button class="btn p" style="padding:12px 22px;font-size:16px" onclick="gLogin()">使用 Google 登入</button><div style="color:var(--bad);margin-top:12px">'+esc(msg||'')+'</div></div>'}
-function gLogin(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){loginUI('登入失敗：'+e.message)})}
-function logout(){auth.signOut().then(function(){try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'_bak')}catch(e){}location.reload()})}
-function cloudSave(){clearTimeout(cloud.timer);setSync('同步中…');cloud.timer=setTimeout(pushCloud,800)}
-function pushCloud(){
-  var ref=db.doc('certapp/data');
-  return db.runTransaction(function(tx){return tx.get(ref).then(function(sn){
-    var v=sn.exists?(sn.data().ver||0):0;if(v!==cloud.ver)throw new Error('conflict');
-    tx.set(ref,{json:JSON.stringify(D),ver:v+1,dev:DEV,by:user.email||user.uid,at:firebase.firestore.FieldValue.serverTimestamp()});return v+1})
-  }).then(function(v){cloud.ver=v;setSync('已同步')}).catch(function(e){
-    if(e.message==='conflict'){setSync('未同步');syncBar('別人剛更新了資料，你剛剛的修改還沒存到雲端。請先載入最新版，再重做一次修改。')}
-    else setSync('同步失敗：'+e.message)})}
-function reloadLatest(){db.doc('certapp/data').get().then(function(sn){
-  D=JSON.parse(sn.data().json);cloud.ver=sn.data().ver||0;fixD();
-  try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}syncBar('');setSync('已同步');render()})}
-function loadCloud(){
-  var ref=db.doc('certapp/data');
-  return ref.get().then(function(sn){
-    if(sn.exists){
-      var loc=null;try{loc=localStorage.getItem(KEY)}catch(e){}
-      if(loc&&D.rows&&D.rows.length&&loc!==sn.data().json){try{localStorage.setItem(KEY+'_bak',loc)}catch(e){}}
-      D=JSON.parse(sn.data().json);cloud.ver=sn.data().ver||0;fixD();
-      try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}
-    }else{cloud.ver=0;fixD();if(D.rows.length)pushCloud()}
-    cloud.ready=true;
-    ref.onSnapshot(function(x){if(!x.exists||x.metadata.hasPendingWrites)return;var d=x.data();
-      if(d.dev!==DEV&&d.ver>cloud.ver)syncBar('有人更新了資料（'+esc(d.by||'')+'）。')});
-  })}
+function tok(){try{return localStorage.getItem('gas_token')||''}catch(e){return ''}}
+function gcall(b){b.token=tok();return fetch(GAS.url,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function passUI(msg){document.getElementById('nav').innerHTML='';document.getElementById('v').innerHTML='';
+  document.getElementById('login').innerHTML='<div class="card login" style="text-align:center;padding:30px 20px"><div style="font-size:36px">📋</div><div class="pg" style="margin:8px 0">證照整理</div><p class="mut">請輸入通行密碼</p><div class="row" style="justify-content:center"><input id="pw" type="password" placeholder="通行密碼"><button class="btn p" onclick="setPw()">確定</button></div><div style="color:var(--bad);margin-top:12px">'+esc(msg||'')+'</div></div>'}
+function setPw(){try{localStorage.setItem('gas_token',document.getElementById('pw').value)}catch(e){}startGas()}
+function sheetsData(){
+  var a=[['員編','姓名','部門','證照（標準名稱）','原始名稱','發照單位','生效日','到期日','含回訓有效期限','註銷日','證號','資料形式','紙本位置','狀態']];
+  D.rows.forEach(function(r){var d=days(r);a.push([r.emp||'',r.name,r.dept||'',std(r),r.cert,r.org||'',r.iss||'',r.exp||'',due(r)||'',r.cx||'',r.no||'',r.form||'',r.loc||'',isLeft(r)?'離職':(r.cx?'已註銷':(d===null?'':(d<0?'已過期':(d<=D.days?'快到期':'有效'))))])});
+  var t=[['日期','姓名','證照','時數','結訓證明']];D.train.forEach(function(x){t.push([x.date,x.name,x.cert,x.hours,x.proof])});
+  return {'證照清單':a,'回訓紀錄':t}}
+function cloudSave(){clearTimeout(cloud.timer);setSync('同步中…');cloud.timer=setTimeout(pushCloud,1200)}
+function pushCloud(){cloud.timer=null;
+  return gcall({op:'save',ver:cloud.ver,json:JSON.stringify(D),sheets:sheetsData()}).then(function(r){
+    if(r.error==='conflict'){setSync('未同步');syncBar('別人剛更新了資料，你剛剛的修改還沒存到雲端。請先載入最新版，再重做一次修改。')}
+    else if(r.error==='unauthorized'){passUI('密碼不正確')}
+    else if(r.error){setSync('同步失敗：'+r.error)}
+    else{cloud.ver=r.ver;setSync('已同步')}
+  }).catch(function(e){setSync('同步失敗：'+e.message)})}
+function reloadLatest(){gcall({op:'load'}).then(function(r){if(r.error)throw new Error(r.error);
+  if(r.json){D=JSON.parse(r.json);fixD()}cloud.ver=r.ver||0;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}syncBar('');setSync('已同步');render()}).catch(function(e){setSync('讀取失敗：'+e.message)})}
+function startGas(){
+  document.getElementById('login').innerHTML='';
+  gcall({op:'load'}).then(function(r){
+    if(r.error==='unauthorized'){passUI(tok()?'密碼不正確':'');return}
+    if(r.error)throw new Error(r.error);
+    var loc=null;try{loc=localStorage.getItem(KEY)}catch(e){}
+    if(r.json){
+      if(loc&&D.rows&&D.rows.length&&loc!==r.json){try{localStorage.setItem(KEY+'_bak',loc)}catch(e){}}
+      D=JSON.parse(r.json);fixD();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}
+    }
+    cloud.ver=r.ver||0;cloud.ready=true;user=true;acct();setSync('已同步');render();
+    if(!r.json&&D.rows.length)pushCloud();
+    if(!cloud.poll)cloud.poll=setInterval(function(){if(cloud.timer)return;gcall({op:'ver'}).then(function(x){if(x.ver>cloud.ver)syncBar('有人更新了資料。')}).catch(function(){})},60000);
+  }).catch(function(e){document.getElementById('v').innerHTML='<div class="card">無法連到 Google 試算表：'+esc(e.message)+'<p class="mut">請確認網址是否正確、部署時「誰可以存取」是否選「任何人」。</p></div>'})}
 load();fixD();
-if(!(FB.apiKey&&FB.projectId&&typeof firebase!=='undefined')){render()}
-else{
-  firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();cloud.on=true;
-  auth.onAuthStateChanged(function(u){
-    if(u){user=u;document.getElementById('login').innerHTML='';acct();setSync('載入中…');
-      loadCloud().then(function(){setSync('已同步');render()}).catch(function(e){
-        document.getElementById('v').innerHTML='<div class="card">無法讀取雲端資料：'+esc(e.message)+'<p class="mut">若顯示權限不足，代表這個帳號不在允許名單內，請聯絡管理者。</p></div>'})
-    }else{user=null;acct();loginUI('')}
-  })
-}
-
+if(!GAS.url){render()}else{cloud.on=true;acct();startGas()}
 </script>
 </body>
 </html>
