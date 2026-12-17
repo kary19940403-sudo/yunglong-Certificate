@@ -82,13 +82,13 @@ function pkey(r){return r.emp||r.name}
 function isLeft(r){return !!D.left[pkey(r)]}
 function tg(i){var k=plist[i].k;popen[k]=!popen[k];render()}
 function lv(i,c){var k=plist[i].k;if(c)D.left[k]=1;else delete D.left[k];save();render()}
-function pqin(el){pq2=el.value;var p=el.selectionStart;render();var e=document.getElementById('pq');e.focus();e.setSelectionRange(p,p)}
+function pqin(el){pq2=el.value;render()}
 function vPeople(){
   if(!D.rows.length)return '<div class="card">還沒有資料。</div>';
   var m={};D.rows.forEach(function(r){var k=pkey(r),p=m[k]||(m[k]={k:k,name:r.name,emp:r.emp||'',dept:r.dept||'未分部門',rows:[]});p.rows.push(r)});
   var all=Object.keys(m).map(function(k){return m[k]}),depts=Array.from(new Set(all.map(function(p){return p.dept}))).sort(),kw=pq2.trim().toLowerCase(),nl=all.filter(function(p){return D.left[p.k]}).length;
   plist=all.filter(function(p){return (pshow||!D.left[p.k])&&(!pdp||p.dept===pdp)&&(!kw||(p.name+p.emp).toLowerCase().indexOf(kw)>=0)}).sort(function(a,b){return a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name)});
-  var h='<div class="row"><select onchange="pdp=this.value;render()"><option value="">全部部門</option>'+depts.map(function(d){return '<option '+(d===pdp?'selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select><input id="pq" placeholder="姓名或員編" value="'+esc(pq2)+'" oninput="if(!event.isComposing)pqin(this)" oncompositionend="pqin(this)"><label class="mut"><input type="checkbox" '+(pshow?'checked':'')+' onchange="pshow=this.checked;render()"> 顯示離職（'+nl+'）</label></div><div class="mut" style="margin-top:8px">在職 '+(all.length-nl)+' 人，點姓名展開證照。勾「離職」後不再提醒，也不會出現在查詢結果。</div>';
+  var h='<div class="row"><select onchange="pdp=this.value;render()"><option value="">全部部門</option>'+depts.map(function(d){return '<option '+(d===pdp?'selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select><input id="pq" placeholder="姓名或員編" value="'+esc(pq2)+'" oninput="pqin(this)"><label class="mut"><input type="checkbox" '+(pshow?'checked':'')+' onchange="pshow=this.checked;render()"> 顯示離職（'+nl+'）</label></div><div class="mut" style="margin-top:8px">在職 '+(all.length-nl)+' 人，點姓名展開證照。勾「離職」後不再提醒，也不會出現在查詢結果。</div>';
   var last='';
   plist.forEach(function(p,i){
     if(p.dept!==last){last=p.dept;h+='<div style="margin:14px 0 2px"><b>'+esc(p.dept)+'</b></div>'}
@@ -104,13 +104,13 @@ function xrows(){return D.rows.filter(function(r){return xsel[std(r)]&&(xleft||!
 function xcount(){var b=document.getElementById('xbtn');if(b)b.textContent='匯出選取的證照（'+xrows().length+' 筆）'}
 function xtog(i,c){var n=xcerts()[i];if(c)xsel[n]=1;else delete xsel[n];xcount()}
 function xall(v){xcerts().forEach(function(c){if(v)xsel[c]=1;else delete xsel[c]});render()}
-function xqin(el){xq=el.value;var p=el.selectionStart;render();var e=document.getElementById('xqin');e.focus();e.setSelectionRange(p,p)}
+function xqin(el){xq=el.value;render()}
 function vExport(){var cs=xcerts();
-  return '<div class="card"><b>選擇證照匯出</b><div class="row" style="margin:8px 0"><input id="xqin" placeholder="搜尋證照名稱" value="'+esc(xq)+'" oninput="if(!event.isComposing)xqin(this)" oncompositionend="xqin(this)"><button class="btn" onclick="xall(true)">全選目前列出的</button><button class="btn" onclick="xall(false)">取消全選</button></div><div style="max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:6px 10px">'+cs.map(function(c,i){return '<label style="display:block"><input type="checkbox" '+(xsel[c]?'checked':'')+' onchange="xtog('+i+',this.checked)"> '+esc(c)+'</label>'}).join('')+'</div><div class="row" style="margin-top:8px"><label class="mut"><input type="checkbox" '+(xleft?'checked':'')+' onchange="xleft=this.checked;xcount()"> 包含離職人員</label><button id="xbtn" class="btn p" onclick="exp(xrows(),\'證照名單.xlsx\')">匯出選取的證照（'+xrows().length+' 筆）</button></div></div>'}
+  return '<div class="card"><b>選擇證照匯出</b><div class="row" style="margin:8px 0"><input id="xqin" placeholder="搜尋證照名稱" value="'+esc(xq)+'" oninput="xqin(this)"><button class="btn" onclick="xall(true)">全選目前列出的</button><button class="btn" onclick="xall(false)">取消全選</button></div><div style="max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:6px 10px">'+cs.map(function(c,i){return '<label style="display:block"><input type="checkbox" '+(xsel[c]?'checked':'')+' onchange="xtog('+i+',this.checked)"> '+esc(c)+'</label>'}).join('')+'</div><div class="row" style="margin-top:8px"><label class="mut"><input type="checkbox" '+(xleft?'checked':'')+' onchange="xleft=this.checked;xcount()"> 包含離職人員</label><button id="xbtn" class="btn p" onclick="exp(xrows(),\'證照名單.xlsx\')">匯出選取的證照（'+xrows().length+' 筆）</button></div></div>'}
 var rfilt=false,rq='';
 function isOn(u){return !!(u&&(u.on===undefined?(u.years||u.hours):u.on))}
 function setOn(el){var c=certList()[+el.dataset.c],u=D.rules[c]||{};u.on=el.checked;D.rules[c]=u;save();render()}
-function rqin(el){rq=el.value;var p=el.selectionStart;render();var e=document.getElementById('rqin');e.focus();e.setSelectionRange(p,p)}
+function rqin(el){rq=el.value;render()}
 var pre={},ei=-1;
 function toTrain(i){var r=D.rows[i];pre={name:r.name,cert:std(r)};tab='train';render()}
 function editRow(i){ei=i;tab='edit';render()}
@@ -169,24 +169,43 @@ function vHome(){
   h+=hd.length?'<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+hd.map(function(d,i){var o=dep[d],np=Object.keys(o.p).length,cls=o.e?'t-bad':(o.s?'t-warn':'');return '<div class="tile sq '+cls+'" onclick="jump(\'ex\',hd['+i+'])"><div class="sqt">'+esc(d)+'</div><div><b class="n">'+np+'</b><span style="font-size:13px;opacity:.8">人・'+o.n+' 張證照</span></div><div><div class="bar"><i style="width:'+Math.round((o.n-o.e-o.s)/o.n*100)+'%"></i></div><div style="margin-top:6px;font-size:12px">'+(o.e?'過期 '+o.e:'')+(o.e&&o.s?'・':'')+(o.s?'快到期 '+o.s:'')+(!o.e&&!o.s?'全部正常':'')+'</div></div></div>'}).join('')+'</div>':'<div class="card mut">各部門都正常</div>';
   return h}
 function go(t){tab=t;if(t==='edit')ei=-1;render()}
-function render(){nav();var f={home:vHome,search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];document.getElementById('v').innerHTML='<div class="pg">'+TT[tab]+'</div>'+(tab==='home'?'':banner())+f()}
+function morph(a,b){
+  var ac=a.childNodes,bc=b.childNodes,i,j,x,y;
+  for(i=0;i<bc.length;i++){
+    x=ac[i];y=bc[i];
+    if(!x){a.appendChild(y.cloneNode(true));continue}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y.cloneNode(true),x);continue}
+    if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+    var act=(x===document.activeElement);
+    for(j=0;j<y.attributes.length;j++){var an=y.attributes[j].name;if(act&&an==='value')continue;if(x.getAttribute(an)!==y.attributes[j].value)x.setAttribute(an,y.attributes[j].value)}
+    for(j=x.attributes.length-1;j>=0;j--){var nm=x.attributes[j].name;if(!y.hasAttribute(nm)&&!(act&&nm==='value'))x.removeAttribute(nm)}
+    if(x.nodeName==='INPUT'||x.nodeName==='TEXTAREA'){
+      if(!act){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else x.value=y.getAttribute('value')||''}
+      continue}
+    morph(x,y);
+    if(x.nodeName==='SELECT'){var k=0;for(j=0;j<y.options.length;j++)if(y.options[j].hasAttribute('selected'))k=j;x.selectedIndex=k}
+  }
+  while(ac.length>bc.length)a.removeChild(a.lastChild);
+}
+function setV(html){var t=document.createElement('div');t.innerHTML=html;morph(document.getElementById('v'),t)}
+function render(){nav();var f={home:vHome,search:vSearch,people:vPeople,alert:vAlert,train:vTrain,edit:vEdit,alias:vAlias,imp:vImp}[tab];setV('<div class="pg">'+TT[tab]+'</div>'+(tab==='home'?'':banner())+f())}
 function vSearch(){
   if(!D.rows.length)return '<div class="card">還沒有資料，請先到「匯入／匯出」匯入 Excel。</div>';
   var info={};D.rows.forEach(function(r){if(isLeft(r))return;var c=std(r),o=info[c]||(info[c]={n:0,e:0,s:0}),d=days(r);o.n++;if(d!==null&&d<0)o.e++;else if(d!==null&&d<=D.days)o.s++});
   var kw=q.trim().toLowerCase();
   var hit=D.rows.filter(function(r){if(isLeft(r))return false;return sel?std(r)===sel:(kw&&(std(r)+r.cert+r.name+(r.emp||'')+(r.dept||'')).toLowerCase().indexOf(kw)>=0)});
-  var h='<input class="big" id="q" placeholder="輸入證照名稱、人名、員編或部門" value="'+esc(q)+'" oninput="if(!event.isComposing){q=this.value;sel=null;keep()}" oncompositionend="q=this.value;sel=null;keep()">';
+  var h='<input class="big" id="q" placeholder="輸入證照名稱、人名、員編或部門" value="'+esc(q)+'" oninput="q=this.value;sel=null;keep()">';
   if(!sel&&!kw){
     snames=Object.keys(info).sort(function(a,b){return info[b].n-info[a].n});
     return h+'<div class="mut" style="margin:12px 0">共 '+snames.length+' 種證照，點選查看持有人</div><div class="grid">'+snames.map(function(n,i){var o=info[n];return '<div class="tile" onclick="pickI('+i+')"><b>'+esc(n)+'</b><div class="mut" style="margin:6px 0">'+o.n+' 人持有</div>'+(o.e?'<span class="tag t-bad">過期 '+o.e+'</span> ':'')+(o.s?'<span class="tag t-warn">快到期 '+o.s+'</span>':'')+(!o.e&&!o.s?'<span class="tag t-ok">正常</span>':'')+'</div>'}).join('')+'</div>'}
   lastHit=hit;
   h+='<div class="row" style="margin:12px 0">'+(sel?'<button class="btn" onclick="sel=null;q=\'\';render()">← 全部證照</button>':'')+'<span class="mut">'+(sel?'證照：<b>'+esc(sel)+'</b>，':'')+'共 '+hit.length+' 筆</span><button class="btn" onclick="exp(lastHit,\'查詢結果.xlsx\')">匯出這份名單</button></div>';
   return h+'<div class="card scroll"><table><tr><th>員編</th><th>姓名</th><th>部門</th><th>證照</th><th>發照單位</th><th>到期日</th><th>狀態</th><th>證號</th><th>文件</th><th>紙本位置</th><th></th></tr>'+hit.sort(function(a,b){return (due(a)||'9').localeCompare(due(b)||'9')}).map(function(r){var i=D.rows.indexOf(r);return '<tr><td>'+esc(r.emp||'')+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.dept||'')+'</td><td>'+esc(std(r))+'</td><td>'+esc(r.org||'-')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.form||'-')+'</td><td><input style="width:130px" placeholder="紙本在哪" value="'+esc(r.loc||'')+'" onchange="ed('+i+',\'loc\',this.value)"></td><td><button class="btn" onclick="editRow('+i+')">編輯</button></td></tr>'}).join('')+'</table></div>'}
-function keep(){var p=document.getElementById('q').selectionStart;render();var e=document.getElementById('q');e.focus();e.setSelectionRange(p,p)}
+function keep(){render()}
 function pick(n){sel=n;q=n;render()}
 
 var aq='',adp='',amt='',aopen={soon:true,ex:false,miss:false};
-function aqin(el){aq=el.value;if(aq)aopen.soon=aopen.ex=aopen.miss=true;var p=el.selectionStart;render();var e=document.getElementById('aqin');e.focus();e.setSelectionRange(p,p)}
+function aqin(el){aq=el.value;if(aq)aopen.soon=aopen.ex=aopen.miss=true;render()}
 function aall(v){aopen.soon=aopen.ex=aopen.miss=v;render()}
 function vAlert(){
   var ex=[],soon=[],miss=[],sz=0,kw=aq.trim().toLowerCase(),T={e:0,s:0,m:0};
@@ -198,7 +217,7 @@ function vAlert(){
     if(d!==null&&d<0)ex.push(r);else if(d!==null&&d<=D.days)soon.push(r);
     if(ms.length){if(r.sn&&r.sn>today())sz++;else if(!amt||ms.indexOf(amt)>=0)miss.push(r)}});
   function tb(a,fn){return a.length?'<div class="scroll"><table>'+a.map(fn).join('')+'</table></div>':'<div class="mut" style="margin-top:8px">沒有</div>'}
-  var h='<div class="row"><input id="aqin" placeholder="搜尋姓名、員編、部門、證照" value="'+esc(aq)+'" oninput="if(!event.isComposing)aqin(this)" oncompositionend="aqin(this)" style="min-width:220px"><select onchange="adp=this.value;render()"><option value="">全部部門</option>'+depts.map(function(d){return '<option '+(d===adp?'selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select><button class="btn" onclick="aall(true)">全部展開</button><button class="btn" onclick="aall(false)">全部收合</button></div>';
+  var h='<div class="row"><input id="aqin" placeholder="搜尋姓名、員編、部門、證照" value="'+esc(aq)+'" oninput="aqin(this)" style="min-width:220px"><select onchange="adp=this.value;render()"><option value="">全部部門</option>'+depts.map(function(d){return '<option '+(d===adp?'selected':'')+'>'+esc(d)+'</option>'}).join('')+'</select><button class="btn" onclick="aall(true)">全部展開</button><button class="btn" onclick="aall(false)">全部收合</button></div>';
   h+='<div class="row" style="margin-top:8px"><span class="mut">提前提醒天數</span><select onchange="D.days=+this.value;save();render()">'+[30,45,60,90].map(function(n){return '<option '+(n===D.days?'selected':'')+'>'+n+'</option>'}).join('')+'</select></div>';
   h+='<div class="stat" style="margin:10px 0"><div class="t-bad">已過期<b>'+T.e+'</b></div><div class="t-warn">快到期<b>'+T.s+'</b></div><div class="t-warn">資料不齊<b>'+T.m+'</b></div></div>';
   var row=function(r){return '<tr><td>'+esc(r.name)+(r.emp?' <span class="mut">'+esc(r.emp)+'</span>':'')+'</td><td>'+esc(std(r))+(r.org?' <span class="mut">'+esc(r.org)+'</span>':'')+'</td><td>'+esc(due(r)||'-')+'</td><td>'+badge(r)+'</td><td><button class="btn" onclick="toTrain('+D.rows.indexOf(r)+')">補回訓</button> <button class="btn" onclick="editRow('+D.rows.indexOf(r)+')">改日期</button></td></tr>'};
@@ -223,7 +242,7 @@ function vTodo(){clist=chg();
 function vAlias(){return vTodo()+vAlias0()}
 var asq='',asall=false;
 function nk(n){return String(n).toLowerCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[\s\u3000\-_()（）【】\[\]·.,，、:：]/g,'')}
-function asin(el){asq=el.value;var p=el.selectionStart;render();var e=document.getElementById('asin');e.focus();e.setSelectionRange(p,p)}
+function asin(el){asq=el.value;render()}
 function vAlias0(){
   var c={};D.rows.forEach(function(r){c[r.cert]=(c[r.cert]||0)+1});
   var raw=Object.keys(c).sort();
@@ -234,7 +253,7 @@ function vAlias0(){
   var list=raw.filter(function(n){return kw?(n+(D.alias[n]||'')).toLowerCase().indexOf(kw)>=0:(asall||sus(n))}).sort(function(a,b){var x=nk(D.alias[a]||a),y=nk(D.alias[b]||b);return x<y?-1:x>y?1:a.localeCompare(b)});
   var stds=Array.from(new Set(raw.map(function(n){return D.alias[n]||n})));
   var h='<div class="card mut">同一張證照有不同寫法時，在右邊填同一個「標準名稱」，按 Enter 或點別處即可儲存，之後匯入會自動套用。預設只列出「疑似重複」（只差空格、大小寫、全半形、括號）和已歸併的名稱；系統沒挑出來的，可以用搜尋自己找出來改。</div>';
-  h+='<div class="row" style="margin:10px 0"><input id="asin" placeholder="搜尋證照名稱，例如：風險評估" value="'+esc(asq)+'" oninput="if(!event.isComposing)asin(this)" oncompositionend="asin(this)" style="min-width:260px;flex:1"><label class="mut"><input type="checkbox" '+(asall?'checked':'')+' onchange="asall=this.checked;render()"> 顯示全部名稱</label></div>';
+  h+='<div class="row" style="margin:10px 0"><input id="asin" placeholder="搜尋證照名稱，例如：風險評估" value="'+esc(asq)+'" oninput="asin(this)" style="min-width:260px;flex:1"><label class="mut"><input type="checkbox" '+(asall?'checked':'')+' onchange="asall=this.checked;render()"> 顯示全部名稱</label></div>';
   h+='<div class="mut" style="margin-bottom:8px">共 '+raw.length+' 種名稱；疑似重複或已歸併 '+nsus+' 種。'+(!kw&&!asall?'其餘 '+(raw.length-nsus)+' 種沒有重複，已先隱藏，可用搜尋找到。':'')+'</div>';
   h+='<datalist id="sl">'+stds.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist>';
   h+=list.length?'<div class="card scroll"><table><tr><th>原始名稱</th><th>筆數</th><th>標準名稱</th></tr>'+list.map(function(n){var m=D.alias[n]&&D.alias[n]!==n;return '<tr><td>'+esc(n)+(m?' <span class="tag t-ok">已歸併</span>':(sus(n)?' <span class="tag t-warn">疑似重複</span>':''))+'</td><td>'+c[n]+'</td><td><input list="sl" style="width:100%;min-width:280px" data-r="'+raw.indexOf(n)+'" value="'+esc(D.alias[n]||n)+'" onchange="setAlias(this)"></td></tr>'}).join('')+'</table></div>':'<div class="card mut">'+(kw?'沒有符合的名稱':'目前沒有疑似重複的名稱')+'</div>';
@@ -261,7 +280,7 @@ function delT(i){D.train.splice(i,1);save();render()}
 function vTrain(){
   if(!D.rows.length)return '<div class="card">請先匯入證照資料。</div>';
   var names=Array.from(new Set(D.rows.map(function(r){return r.name}))).sort(),certs=certList();
-  var h='<div class="card"><b>1. 設定哪些證照需要回訓</b><p class="mut">填回訓週期（年）與規定時數，沒勾「需回訓」的證照不會算回訓。證照到期後只要有完成回訓的時數紀錄，系統就用「最近一次回訓日＋週期」算下次到期，不需要新的證照卡。</p><div class="row" style="margin:8px 0"><input id="rqin" placeholder="搜尋證照名稱" value="'+esc(rq)+'" oninput="if(!event.isComposing)rqin(this)" oncompositionend="rqin(this)"><label class="mut"><input type="checkbox" '+(rfilt?'checked':'')+' onchange="rfilt=this.checked;render()"> 只顯示需回訓的（'+certs.filter(function(c){return isOn(D.rules[c])}).length+'）</label></div><div class="scroll"><table><tr><th>需回訓</th><th>證照</th><th>週期（年）</th><th>規定時數</th></tr>'+certs.map(function(c,i){var u=D.rules[c]||{},on=isOn(u);if(rfilt&&!on)return '';if(rq&&c.toLowerCase().indexOf(rq.toLowerCase())<0)return '';return '<tr><td><input type="checkbox" '+(on?'checked':'')+' data-c="'+i+'" onchange="setOn(this)"></td><td>'+esc(c)+'</td><td><input type="number" min="0" style="width:80px" '+(on?'':'disabled ')+'data-c="'+i+'" value="'+(u.years||'')+'" onchange="setRule(this,\'years\')"></td><td><input type="number" min="0" style="width:80px" '+(on?'':'disabled ')+'data-c="'+i+'" value="'+(u.hours||'')+'" onchange="setRule(this,\'hours\')"></td></tr>'}).join('')+'</table></div></div>';
+  var h='<div class="card"><b>1. 設定哪些證照需要回訓</b><p class="mut">填回訓週期（年）與規定時數，沒勾「需回訓」的證照不會算回訓。證照到期後只要有完成回訓的時數紀錄，系統就用「最近一次回訓日＋週期」算下次到期，不需要新的證照卡。</p><div class="row" style="margin:8px 0"><input id="rqin" placeholder="搜尋證照名稱" value="'+esc(rq)+'" oninput="rqin(this)"><label class="mut"><input type="checkbox" '+(rfilt?'checked':'')+' onchange="rfilt=this.checked;render()"> 只顯示需回訓的（'+certs.filter(function(c){return isOn(D.rules[c])}).length+'）</label></div><div class="scroll"><table><tr><th>需回訓</th><th>證照</th><th>週期（年）</th><th>規定時數</th></tr>'+certs.map(function(c,i){var u=D.rules[c]||{},on=isOn(u);if(rfilt&&!on)return '';if(rq&&c.toLowerCase().indexOf(rq.toLowerCase())<0)return '';return '<tr><td><input type="checkbox" '+(on?'checked':'')+' data-c="'+i+'" onchange="setOn(this)"></td><td>'+esc(c)+'</td><td><input type="number" min="0" style="width:80px" '+(on?'':'disabled ')+'data-c="'+i+'" value="'+(u.years||'')+'" onchange="setRule(this,\'years\')"></td><td><input type="number" min="0" style="width:80px" '+(on?'':'disabled ')+'data-c="'+i+'" value="'+(u.hours||'')+'" onchange="setRule(this,\'hours\')"></td></tr>'}).join('')+'</table></div></div>';
   h+='<datalist id="tn">'+names.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist><datalist id="tc">'+certs.map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist>';
   h+=(pre.cert&&!(isOn(D.rules[pre.cert])&&(D.rules[pre.cert]||{}).years)?'<div class="card t-warn">「'+esc(pre.cert)+'」還沒設回訓週期，請先在上方填「週期（年）」，新增回訓紀錄後才會自動延期。</div>':'')+'<div class="card"><b>2. 新增回訓紀錄</b><div class="row" style="margin-top:8px"><input id="t_name" list="tn" placeholder="姓名" value="'+esc(pre.name||'')+'"><input id="t_cert" list="tc" placeholder="證照（標準名稱）" value="'+esc(pre.cert||'')+'"><input id="t_date" type="date"><input id="t_hrs" type="number" min="0" step="0.5" placeholder="時數" style="width:80px"><select id="t_proof"><option value="有">有結訓證明</option><option value="無">無結訓證明</option></select><button class="btn p" onclick="addT()">新增</button></div></div>';
   var L=D.train.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.date.localeCompare(a.t.date)});
