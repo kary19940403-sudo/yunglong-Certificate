@@ -402,9 +402,12 @@ function clr(){if(confirm('確定清除所有資料與名稱歸併設定？')){D
 var GAS={url:'https://script.google.com/macros/s/AKfycbzIJl5judjxoP0Fag8n9wcmVj4Et57XgUpRmKci2fmlhLgaazwVq9kQ3UcjTHq3YlU/exec'};
 var user=null,DEV=Math.random().toString(36).slice(2),cloud={on:false,ready:false,ver:0,timer:null,poll:null};
 function fixD(){D.rows=D.rows||[];D.alias=D.alias||{};D.train=D.train||[];D.rules=D.rules||{};D.left=D.left||{};D.days=D.days||30}
-function setSync(t){var e=document.getElementById('sy');if(e)e.textContent=t}
+function setSync(t){var e=document.getElementById('sy');if(e)e.textContent=t;
+  var p=document.getElementById('pill');if(!p){p=document.createElement('div');p.id='pill';p.style.cssText='position:fixed;right:14px;bottom:14px;padding:6px 12px;border-radius:99px;font-size:13px;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.15)';document.body.appendChild(p)}
+  p.textContent=t||'';p.style.display=t?'':'none';var ok=/已同步/.test(t),wait=/中/.test(t);
+  p.style.background=ok?'var(--acbg)':wait?'var(--card)':'var(--badbg)';p.style.color=ok?'var(--ac)':wait?'var(--tx)':'var(--bad)'}
 function acct(){document.getElementById('acct').innerHTML=cloud.on?'<span id="sy"></span> <button class="btn" onclick="reloadLatest()">重新讀取</button>':''}
-function syncBar(t){document.getElementById('sync').innerHTML=t?'<div class="card" style="background:var(--warnbg);color:var(--warn)">'+t+' <button class="btn" onclick="reloadLatest()">載入最新版</button></div>':''}
+function syncBar(t,m){document.getElementById('sync').innerHTML=t?'<div class="card" style="background:var(--warnbg);color:var(--warn)">'+t+' '+(m==='f'?'<button class="btn" onclick="retrySave()">立即重試</button>':'<button class="btn" onclick="reloadLatest()">載入最新版</button>')+(m==='c'?' <button class="btn" onclick="forceSave()">用我這份覆蓋雲端</button>':'')+'</div>':''}
 function tok(){try{return localStorage.getItem('gas_token')||''}catch(e){return ''}}
 function gcall(b){b.token=tok();return fetch(GAS.url,{method:'POST',body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function passUI(msg){document.getElementById('nav').innerHTML='';document.getElementById('v').innerHTML='';
@@ -415,16 +418,22 @@ function sheetsData(){
   D.rows.forEach(function(r){var d=days(r);a.push([r.emp||'',r.name,r.dept||'',std(r),r.cert,r.org||'',r.iss||'',r.exp||'',due(r)||'',r.cx||'',r.no||'',r.form||'',r.loc||'',isLeft(r)?'離職':(r.cx?'已註銷':(d===null?'':(d<0?'已過期':(d<=D.days?'快到期':'有效'))))])});
   var t=[['日期','姓名','證照','時數','結訓證明']];D.train.forEach(function(x){t.push([x.date,x.name,x.cert,x.hours,x.proof])});
   return {'證照清單':a,'回訓紀錄':t}}
-function cloudSave(){clearTimeout(cloud.timer);setSync('同步中…');cloud.timer=setTimeout(pushCloud,1200)}
-function pushCloud(){cloud.timer=null;
+function cloudSave(){clearTimeout(cloud.timer);cloud.dirty=true;setSync('同步中…');cloud.timer=setTimeout(pushCloud,1200)}
+function failSave(m){setSync('同步失敗');syncBar('資料還沒存到雲端（'+m+'）。系統會每 20 秒自動重試，也可以按右邊的按鈕。請先不要關閉網頁。','f');cloud.rt=setTimeout(pushCloud,20000)}
+function retrySave(){pushCloud()}
+function pushCloud(){
+  clearTimeout(cloud.rt);cloud.rt=null;
+  if(cloud.busy){cloud.again=true;return}
+  cloud.busy=true;cloud.timer=null;setSync('同步中…');
   return gcall({op:'save',ver:cloud.ver,json:JSON.stringify(D),sheets:sheetsData()}).then(function(r){
-    if(r.error==='conflict'){setSync('未同步');syncBar('別人剛更新了資料，你剛剛的修改還沒存到雲端。請先載入最新版，再重做一次修改。')}
+    if(r.error==='conflict'){cloud.srv=r.ver;cloud.again=false;setSync('未同步（版本衝突）');syncBar('雲端上有比你這份更新的資料，你剛剛的修改還沒存到雲端。可能是別人改過，或你在另一個視窗／裝置改過。','c')}
     else if(r.error==='unauthorized'){passUI('密碼不正確')}
-    else if(r.error){setSync('同步失敗：'+r.error)}
-    else{cloud.ver=r.ver;setSync('已同步')}
-  }).catch(function(e){setSync('同步失敗：'+e.message)})}
+    else if(r.error){failSave(r.error)}
+    else{cloud.ver=r.ver;if(!cloud.again&&!cloud.timer){cloud.dirty=false;syncBar('');setSync('已同步')}}
+  }).catch(function(e){failSave('無法連到 Google 試算表')}).then(function(){cloud.busy=false;if(cloud.again){cloud.again=false;cloudSave()}})}
+function forceSave(){if(!confirm('這會用你目前畫面上的資料覆蓋雲端的版本，別人剛改的內容會消失。確定嗎？'))return;cloud.ver=cloud.srv;syncBar('');pushCloud()}
 function reloadLatest(){gcall({op:'load'}).then(function(r){if(r.error)throw new Error(r.error);
-  if(r.json){D=JSON.parse(r.json);fixD()}cloud.ver=r.ver||0;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}syncBar('');setSync('已同步');render()}).catch(function(e){setSync('讀取失敗：'+e.message)})}
+  if(r.json){D=JSON.parse(r.json);fixD()}cloud.ver=r.ver||0;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}cloud.dirty=false;syncBar('');setSync('已同步');render()}).catch(function(e){setSync('讀取失敗：'+e.message)})}
 function startGas(){
   document.getElementById('login').innerHTML='';
   gcall({op:'load'}).then(function(r){
@@ -440,7 +449,7 @@ function startGas(){
     if(!cloud.poll)cloud.poll=setInterval(function(){if(cloud.timer)return;gcall({op:'ver'}).then(function(x){if(x.ver>cloud.ver)syncBar('有人更新了資料。')}).catch(function(){})},60000);
   }).catch(function(e){document.getElementById('v').innerHTML='<div class="card">無法連到 Google 試算表：'+esc(e.message)+'<p class="mut">請確認網址是否正確、部署時「誰可以存取」是否選「任何人」。</p></div>'})}
 load();fixD();
-if(!GAS.url){render()}else{cloud.on=true;acct();startGas()}
+if(!GAS.url){render()}else{cloud.on=true;window.addEventListener('beforeunload',function(e){if(cloud.dirty){e.preventDefault();e.returnValue=''}});acct();startGas()}
 </script>
 </body>
 </html>
